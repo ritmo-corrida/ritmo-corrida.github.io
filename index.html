@@ -50,6 +50,7 @@ h3{margin:0;font-size:17px;font-weight:700}
 .btn.g{background:var(--card2);color:var(--ink)}
 .btn.r{background:var(--red);color:#fff}
 .btn.w{width:100%}
+a.btn{text-decoration:none;text-align:center}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .tile{background:var(--card);border-radius:20px;padding:14px;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;position:relative;overflow:hidden}
 .tile .lb{font:700 15px/1.15 "Barlow Condensed";text-transform:uppercase;letter-spacing:.4px}
@@ -175,7 +176,10 @@ nav .go span.d b{transform:rotate(-45deg);color:#10160b;font:800 22px "Barlow Co
 #toast.on{display:block}
 video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 .cam{position:relative;border-radius:18px;overflow:hidden;background:#000}
-.cam canvas{width:100%;display:block}
+.cam canvas{width:100%;display:block;max-height:58vh;object-fit:contain;background:#000}
+.avatar{width:84px;height:84px;border-radius:50%;background:var(--card2);display:grid;place-items:center;overflow:hidden;flex:none;border:3px solid var(--acc);cursor:pointer;position:relative}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar span{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);font-size:11px;text-align:center;padding:2px 0}
 .rdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:6px;animation:bl 1s infinite}
 @keyframes bl{50%{opacity:.2}}
 .dk{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
@@ -194,7 +198,7 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
       <h1 id="appName">RITMO</h1>
       <div class="mut small">Corrida · Rádio · Música</div>
     </div>
-    <button class="ib" onclick="show('perfil')" aria-label="Perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    <button class="ib" id="homeAv" onclick="show('perfil')" aria-label="Perfil" style="overflow:hidden;padding:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
   <button class="wx" id="wx" onclick="loadWeather(true)" style="padding:0">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -237,11 +241,11 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 
     <div class="tile" onclick="connectHR()">
       <div class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#ff5a5a" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M9 12h1.5l1-2 1.5 4 1-2H15"/></svg><span class="lb">Relógio<br>smartwatch</span></div>
-      <div><div class="big"><span id="hrN">--</span> <span style="font-size:18px">bpm</span></div><small id="hrS">toque para conectar via Bluetooth</small></div>
+      <div><div class="big"><span id="hrN">--</span> <span style="font-size:18px">bpm</span></div><small id="hrS">toque para conectar · veja Perfil › Relógio</small></div>
     </div>
     <div class="tile" onclick="openCam()">
-      <div class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#c6ff4a" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg><span class="lb">Vídeo celular<br>gravar</span></div>
-      <small>Grave seu treino com tempo, distância e ritmo na tela</small>
+      <div class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#c6ff4a" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg><span class="lb">Foto e vídeo<br>do treino</span></div>
+      <small>Foto e vídeo em alta qualidade com tempo, km e ritmo na imagem</small>
     </div>
   </div>
 </section>
@@ -305,17 +309,25 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 <!-- ============ PERFIL ============ -->
 <section class="scr" id="perfil">
   <h1>Perfil</h1>
+  <div class="card" style="margin-top:12px;display:flex;gap:14px;align-items:center">
+    <label class="avatar" id="pAv"><input type="file" accept="image/*" hidden onchange="setPhoto(this)"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#8d9b95" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>foto</span></label>
+    <div style="flex:1"><h3 id="pHead">Seu perfil</h3><div class="mut small" id="pSub">Toque no círculo para pôr sua foto</div></div>
+  </div>
   <div class="card" style="margin-top:12px">
-    <div class="fld" style="margin-top:0"><label>Seu nome</label><input id="pName" placeholder="Seu nome"></div>
+    <div class="fld" style="margin-top:0"><label>Seu nome</label><input id="pName" placeholder="Seu nome" autocomplete="name"></div>
     <div class="fld"><label>Nome do app (aparece no topo)</label><input id="pApp" placeholder="RITMO"></div>
     <div class="f2">
-      <div class="fld"><label>Peso (kg)</label><input id="pW" type="number" inputmode="decimal"></div>
+      <div class="fld"><label>Idade</label><input id="pAge" type="number" inputmode="numeric" min="10" max="100" placeholder="anos"></div>
+      <div class="fld"><label>Sexo</label><select id="pSex"><option value="m">Masculino</option><option value="f">Feminino</option></select></div>
+      <div class="fld"><label>Peso (kg)</label><input id="pW" type="number" inputmode="decimal" step="0.1"></div>
       <div class="fld"><label>Altura (cm)</label><input id="pH" type="number" inputmode="numeric"></div>
       <div class="fld"><label>Meta semanal (km)</label><input id="pGoal" type="number" inputmode="numeric"></div>
       <div class="fld"><label>Meta de água (ml)</label><input id="pWater" type="number" inputmode="numeric"></div>
       <div class="fld"><label>Meta de passos</label><input id="pSteps" type="number" inputmode="numeric"></div>
       <div class="fld"><label>IMC</label><input id="pImc" disabled></div>
     </div>
+    <div class="fld"><label>Instagram (sai nas fotos e posts)</label><input id="pInsta" placeholder="@seuperfil" autocapitalize="off"></div>
+    <div class="fld"><label>Frequência cardíaca máxima estimada</label><input id="pFc" disabled></div>
     <button class="btn w" style="margin-top:14px" onclick="saveProfile()">Salvar perfil</button>
   </div>
   <h2>Corrida</h2>
@@ -323,15 +335,26 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
     <div class="sw"><div><b>Feedback de voz</b><div class="mut small">Avisa cada km, tempo e ritmo</div></div><button class="tg" id="tgVoice" onclick="tog('voice')"></button></div>
     <div class="sw"><div><b>Pausa automática</b><div class="mut small">Para o tempo quando você para</div></div><button class="tg" id="tgAuto" onclick="tog('autopause')"></button></div>
     <div class="sw"><div><b>Tela sempre ligada na corrida</b><div class="mut small">Mantém o GPS mais preciso</div></div><button class="tg" id="tgWake" onclick="tog('wake')"></button></div>
+    <div class="sw"><div><b>Avisos no relógio ⌚</b><div class="mut small">O relógio vibra e mostra km, tempo e ritmo durante a corrida</div></div><button class="tg" id="tgWatch" onclick="togWatch()"></button></div>
     <div class="sw"><div><b>Baixar volume da música na voz</b><div class="mut small">A música abaixa quando o app fala</div></div><button class="tg" id="tgDuck" onclick="tog('duck')"></button></div>
   </div>
-  <h2>Seus dados</h2>
+  <h2>Backup dos seus treinos</h2>
   <div class="card">
-    <div class="mut small">Tudo fica salvo só neste celular. Faça cópia de segurança de vez em quando.</div>
+    <div class="small" style="line-height:1.5">Suas corridas, treinos e perfil ficam guardados <b>só neste celular</b>. Se você trocar de celular ou limpar os dados do navegador, eles somem.<br><br>
+    <b style="color:var(--acc)">1. Guardar:</b> toque em <b>Enviar backup</b> e mande o arquivo para você mesmo no WhatsApp ou no Google Drive. Faça isso uma vez por semana.<br>
+    <b style="color:var(--acc)">2. Recuperar:</b> no celular novo, abra o app, toque em <b>Recuperar backup</b> e escolha esse arquivo. Tudo volta.</div>
     <div class="f2" style="margin-top:12px">
-      <button class="btn g" onclick="exportData()">Exportar cópia</button>
-      <label class="btn g" style="cursor:pointer">Importar cópia<input type="file" accept=".json" hidden onchange="importData(this)"></label>
+      <button class="btn" onclick="exportData()">Enviar backup</button>
+      <label class="btn g" style="cursor:pointer">Recuperar backup<input type="file" accept=".json,application/json" hidden onchange="importData(this)"></label>
     </div>
+    <div class="mut small" style="margin-top:8px" id="bkInfo"></div>
+  </div>
+  <h2>Relógio smartwatch</h2>
+  <div class="card small" style="line-height:1.5">
+    <b>Avisos no relógio</b> (funciona com quase todo relógio): ligue a chave acima. O app manda uma notificação a cada km e em cada troca do treino, e o relógio mostra igual mostra as mensagens do WhatsApp.<br>
+    <span class="mut">No app do relógio (Zepp, Mi Fitness, Galaxy Wearable, Da Fit, Huawei Health…), em <b style="color:var(--ink)">Notificações</b>, ative o <b style="color:var(--ink)">Chrome</b> (ou o RITMO, se ele estiver instalado na tela inicial).</span><br><br>
+    <b>Batimentos ao vivo</b> (cartão Relógio no Início): só aparecem relógios e cintas que <b>transmitem frequência cardíaca</b> por Bluetooth (Polar, Garmin, Coros, Amazfit com “Transmitir FC”). Se a lista de pareamento fica vazia, o seu relógio não tem essa função: use os avisos acima.
+    <button class="btn g w" style="margin-top:12px" onclick="testWatch()">Testar aviso no relógio</button>
   </div>
   <h2>Instalar no celular</h2>
   <div class="card small mut">
@@ -386,12 +409,13 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 </div></div>
 
 <div class="sheet" id="shCam" onclick="if(event.target===this)closeCam()"><div class="bd">
-  <div class="sh-top"><h2 style="margin:0">Gravar vídeo</h2><button class="ib" onclick="closeCam()">✕</button></div>
+  <div class="sh-top"><h2 style="margin:0">Foto e vídeo</h2><button class="ib" onclick="closeCam()">✕</button></div>
+  <div style="display:flex;gap:8px;margin-bottom:10px"><button class="tab on" id="cmF" onclick="setCamMode('foto')">Foto</button><button class="tab" id="cmV" onclick="setCamMode('video')">Vídeo</button></div>
   <div class="cam" id="camBox"><canvas id="camCv"></canvas></div>
-  <div class="mut small" id="camMsg" style="margin:10px 0">O vídeo sai com tempo, distância e ritmo da corrida na tela.</div>
+  <div class="mut small" id="camMsg" style="margin:10px 0">Abrindo a câmera…</div>
   <div class="f2">
     <button class="btn g" onclick="flipCam()">Virar câmera</button>
-    <button class="btn" id="recB" onclick="toggleRec()">Gravar</button>
+    <button class="btn" id="recB" onclick="shoot()">Tirar foto</button>
   </div>
   <div id="camOut" style="margin-top:12px"></div>
 </div></div>
@@ -472,7 +496,7 @@ window.closeSh=closeSh;
 
 /* ======================= INÍCIO ======================= */
 function renderHome(){
-  $('appName').textContent=S.profile.app||'RITMO';
+  $('appName').textContent=S.profile.app||'RITMO';if(S.profile.photo)$('homeAv').innerHTML=`<img src="${S.profile.photo}" alt="" style="width:100%;height:100%;object-fit:cover">`;
   const d=new Date(),start=new Date(d);start.setDate(d.getDate()-d.getDay());
   const runDays=new Set(S.runs.map(r=>dkey(r.t)).concat(S.wo.map(w=>dkey(w.t))));
   let h='';for(let i=0;i<7;i++){const x=new Date(start);x.setDate(start.getDate()+i);const k=dkey(x);
@@ -542,7 +566,7 @@ async function connectHR(){
     await ch.startNotifications();
     ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0),b=f&1?v.getUint16(1,true):v.getUint8(1);S.hr=b;$('hrN').textContent=b;$('goHr').textContent='❤ '+b+' bpm';if(run)run.hrs.push(b)});
     $('hrS').textContent=(hrDev.name||'Relógio')+' · conectado';toast('Relógio conectado');
-  }catch(e){if(e.name!=='NotFoundError')toast('Não conectou. No relógio, ative “transmitir frequência cardíaca”.')}
+  }catch(e){toast(e.name==='NotFoundError'?'Seu relógio não transmite batimentos. Use “Avisos no relógio” no Perfil.':'Não conectou. Veja Perfil › Relógio smartwatch.')}
 }
 window.connectHR=connectHR;
 
@@ -813,7 +837,7 @@ function onFix(p){
   run.dist+=d;run.prev={pt,t};seg.push(pt);run.pts.push([t,run.dist]);
   if(lines.length)lines[lines.length-1].addLatLng(pt);
   const k=Math.floor(run.dist/1000);if(k>run.splits.length){const el=elapsed();const sp=el-run.splits.reduce((a,b)=>a+b,0);run.splits.push(sp);
-    say(`${k} ${k>1?'quilômetros':'quilômetro'}. Tempo ${falaTempo(el)}. Ritmo do último quilômetro ${falaTempo(sp)}.`)}
+    say(`${k} ${k>1?'quilômetros':'quilômetro'}. Tempo ${falaTempo(el)}. Ritmo do último quilômetro ${falaTempo(sp)}.`);notifyWatch(`${k} km ✓`,`Tempo ${hms(el)} · último km ${ms(sp)} · média ${ms(el/k)}/km`)}
 }
 const elapsed=()=>run?(run.acc+(run.started&&!run.manual&&!run.auto&&run.seg0?(Date.now()-run.seg0):0))/1000:0;
 function pauseClock(){if(run.seg0){run.acc+=Date.now()-run.seg0;run.seg0=null}}
@@ -828,7 +852,7 @@ function tick(){
     $('gSeg').classList.add('on');
     if(i>=sl.length){$('gSegT').textContent='Concluído';$('gSegR').textContent='✓';$('gSegN').textContent='Treino completo';if(!run.doneSaid){run.doneSaid=true;say('Treino do plano concluído! Pode finalizar ou continuar correndo.')}}
     else{const s=sl[i];$('gSegN').textContent=s.n;$('gSegT').textContent=s.t==='run'?'Corra':s.t==='z2'?'Zona 2':'Caminhe';$('gSegT').style.color=s.t==='walk'?'var(--blu)':'var(--acc)';$('gSegR').textContent=ms(acc+s.s-el);
-      if(run.segI!==i){if(run.segI!=null){beep(1000,.3);say(s.t==='run'?'Corra! '+(s.s>=60?Math.round(s.s/60)+' minutos':s.s+' segundos'):s.t==='z2'?'Zona 2. Ritmo de conversa por '+Math.round(s.s/60)+' minutos':'Caminhe. '+s.n)}run.segI=i}
+      if(run.segI!==i){if(run.segI!=null){beep(1000,.3);notifyWatch(s.t==='run'?'CORRA 🏃':s.t==='z2'?'ZONA 2':'CAMINHE 🚶',s.n+' · '+ms(s.s));say(s.t==='run'?'Corra! '+(s.s>=60?Math.round(s.s/60)+' minutos':s.s+' segundos'):s.t==='z2'?'Zona 2. Ritmo de conversa por '+Math.round(s.s/60)+' minutos':'Caminhe. '+s.n)}run.segI=i}
       const r=acc+s.s-el;if(r<=3.2&&r>0.2)beep(700,.08)}}
   else $('gSeg').classList.remove('on');
 }
@@ -840,8 +864,8 @@ function renderGoCtr(){
     m.style.display='flex';m.innerHTML=[['free','Corrida livre'],['p5k',`Plano 5K · S${p.w}.${p.s}`],['z2','Zona 2 · 30 min']].map(([k,t])=>`<button class="tab ${gmode===k?'on':''}" onclick="goMode('${k}',1)">${t}</button>`).join('');
     c.innerHTML=`<button class="bigb" onclick="startRun()">Começar</button>`;
   }else{m.style.display='none';
-    c.innerHTML=run.manual?`<button class="bigb s" onclick="stopRun()">Finalizar</button><button class="bigb" onclick="togRun()">Seguir</button><button class="bigb s" onclick="openCam()">Vídeo</button>`
-      :`<button class="bigb s" onclick="openCam()">Vídeo</button><button class="bigb r" onclick="togRun()">${run.auto?'Auto<br>pausa':'Pausar'}</button><button class="bigb s" onclick="lapSay()">Status</button>`}
+    c.innerHTML=run.manual?`<button class="bigb s" onclick="stopRun()">Finalizar</button><button class="bigb" onclick="togRun()">Seguir</button><button class="bigb s" onclick="openCam()">Câmera</button>`
+      :`<button class="bigb s" onclick="openCam()">Câmera</button><button class="bigb r" onclick="togRun()">${run.auto?'Auto<br>pausa':'Pausar'}</button><button class="bigb s" onclick="lapSay()">Status</button>`}
 }
 window.goMode=(k,stay)=>{if(run&&run.started){toast('Termine a corrida atual primeiro');return}gmode=k;if(!stay)show('go');renderGoCtr();
   const sl=segList();if(sl){$('gSeg').classList.add('on');$('gSegN').textContent=k==='p5k'?'Plano 5K':'Zona 2';$('gSegT').textContent=sl[0].n;$('gSegR').textContent=Math.round(sl.reduce((a,b)=>a+b.s,0)/60)+' min'}else $('gSeg').classList.remove('on')};
@@ -854,7 +878,7 @@ async function startRun(){
   if(lastFix&&lastFix.acc<=40&&Date.now()-lastFix.t<10000){run.track[0].push(lastFix.pt);run.prev={pt:lastFix.pt,t:lastFix.t}}
   if(map){lines.forEach(l=>map.removeLayer(l));lines=[L.polyline(run.track[0],{color:'#c6ff4a',weight:5}).addTo(map)]}
   say(gmode==='p5k'?'Treino do plano 5K iniciado. Comece caminhando.':gmode==='z2'?'Corrida Zona 2 iniciada. Aqueça caminhando.':'Corrida iniciada. Boa corrida!');
-  reqWake();renderGoCtr();
+  reqWake();renderGoCtr();notifyWatch('Corrida iniciada ▶',gmode==='p5k'?'Plano 5K: comece caminhando':'Boa corrida!');
 }
 window.startRun=startRun;
 window.togRun=()=>{if(!run)return;if(run.manual){run.manual=false;run.auto=false;resumeClock();run.track.push([]);run.prev=null;if(map)lines.push(L.polyline([],{color:'#c6ff4a',weight:5}).addTo(map));say('Retomando')}else{if(!run.auto)pauseClock();run.manual=true;run.auto=false;say('Corrida pausada')}renderGoCtr()};
@@ -870,51 +894,129 @@ function stopRun(){
 }
 window.stopRun=stopRun;
 function endRun(){run=null;relWake();$('gTime').textContent='00:00:00';$('gDist').textContent='0,00';$('gPace').textContent='--:--';$('gKcal').textContent='0';renderGoCtr();goMode(gmode,1);closeSh('shRun')}
-window.keepRun=()=>{const s=window._sum;S.runs.unshift(s);if(s.mode==='p5k'&&$('tgP5')&&$('tgP5').classList.contains('on'))S.plan5k=Math.min(plan5k.length,S.plan5k+1);save();say('Corrida salva.');endRun();toast('Corrida salva! Veja em Análise. Que tal alongar agora?')};
+window.keepRun=()=>{const s=window._sum;S.runs.unshift(s);if(s.mode==='p5k'&&$('tgP5')&&$('tgP5').classList.contains('on'))S.plan5k=Math.min(plan5k.length,S.plan5k+1);save();say('Corrida salva.');notifyWatch('Corrida salva ✓',`${km(s.dist)} km · ${hms(s.sec)} · ${pace(s.sec,s.dist)}/km · ${s.kcal} kcal`);endRun();
+  $('runBd').innerHTML=`<div class="sh-top"><h2 style="margin:0;color:var(--acc)">Corrida salva! 🎉</h2><button class="ib" onclick="closeSh('shRun')">✕</button></div><div class="stats"><div class="st"><b>${km(s.dist)}</b><span>km</span></div><div class="st"><b>${hms(s.sec)}</b><span>tempo</span></div><div class="st"><b>${pace(s.sec,s.dist)}</b><span>ritmo</span></div></div>${shareBtns(0)}<button class="btn g w" style="margin-top:12px" onclick="closeSh('shRun');openWork('pos')">Alongar agora</button>`;$('shRun').classList.add('on')};
 window.discardRun=()=>{endRun();toast('Corrida descartada')};
 async function reqWake(){if(!S.profile.wake||!('wakeLock' in navigator))return;try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function relWake(){try{wake&&wake.release()}catch(e){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(run||WP))reqWake()});
 window.addEventListener('beforeunload',e=>{if(run&&run.started){e.preventDefault();e.returnValue=''}});
 
-/* ======================= VÍDEO ======================= */
-let camStream=null,facing='environment',rec=null,chunks=[],raf=null,recOn=false;
+/* ======================= FOTO E VÍDEO (qualidade máxima) ======================= */
+let camStream=null,facing='environment',rec=null,chunks=[],raf=null,recOn=false,camMode='foto',camV=null,recT0=0;
+const appNm=()=>(S.profile.app||'RITMO').toUpperCase();
+function overlay(cx,W,H,extra){
+  const s=Math.min(W,H)/720,run0=run&&run.started;
+  const g=cx.createLinearGradient(0,H-360*s,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.8)');cx.fillStyle=g;cx.fillRect(0,H-360*s,W,360*s);
+  cx.textBaseline='alphabetic';cx.fillStyle='#c6ff4a';cx.font=`800 ${44*s}px "Barlow Condensed",sans-serif`;cx.fillText(appNm(),36*s,74*s);
+  if(S.profile.insta){cx.fillStyle='#fff';cx.font=`600 ${28*s}px Barlow,sans-serif`;cx.fillText('@'+S.profile.insta.replace(/^@/,''),36*s,112*s)}
+  const el=elapsed(),d=run0?run.dist:0,last=S.runs[0];
+  let big,small;
+  if(run0){big=hms(el);small=`${km(d)} km   ${d>50?ms(el/(d/1000)):'--:--'} /km`}
+  else if(last&&Date.now()-last.t<6*3600e3){big=km(last.dist)+' km';small=`${hms(last.sec)}   ${pace(last.sec,last.dist)} /km`}
+  else{big=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});small='pronto para correr'}
+  cx.fillStyle='#fff';cx.font=`800 ${96*s}px "Barlow Condensed",sans-serif`;cx.fillText(big,36*s,H-150*s);
+  cx.font=`700 ${54*s}px "Barlow Condensed",sans-serif`;cx.fillText(small,36*s,H-70*s);
+  if(S.hr&&hrDev){cx.fillStyle='#ff5a5a';cx.textAlign='right';cx.fillText('❤ '+S.hr,W-36*s,H-70*s);cx.textAlign='left'}
+  if(extra){cx.fillStyle='#ff3b3b';cx.beginPath();cx.arc(W-50*s,62*s,14*s,0,7);cx.fill();cx.fillStyle='#fff';cx.font=`700 ${34*s}px "Barlow Condensed"`;cx.textAlign='right';cx.fillText(ms((Date.now()-recT0)/1000),W-76*s,74*s);cx.textAlign='left'}
+}
 async function openCam(){
-  $('shCam').classList.add('on');$('camOut').innerHTML='';
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camMsg').textContent='Câmera indisponível. Abra o app por um endereço https.';return}
-  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:true})}
-  catch(e){try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}})}catch(e2){$('camMsg').textContent='Permita o uso da câmera para gravar.';return}}
-  const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=camStream;await v.play();
-  const cv=$('camCv'),cx=cv.getContext('2d');cv.width=720;cv.height=1280;
-  const draw=()=>{const vw=v.videoWidth||720,vh=v.videoHeight||1280,sc=Math.max(cv.width/vw,cv.height/vh);
-    cx.save();if(facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1)}cx.drawImage(v,(cv.width-vw*sc)/2,(cv.height-vh*sc)/2,vw*sc,vh*sc);cx.restore();
-    const g=cx.createLinearGradient(0,cv.height-330,0,cv.height);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.8)');cx.fillStyle=g;cx.fillRect(0,cv.height-330,cv.width,330);
-    cx.fillStyle='#c6ff4a';cx.font='800 44px "Barlow Condensed",sans-serif';cx.fillText((S.profile.app||'RITMO').toUpperCase(),36,70);
-    const el=elapsed(),d=run?run.dist:0;
-    cx.fillStyle='#fff';cx.font='800 96px "Barlow Condensed",sans-serif';cx.fillText(run?hms(el):new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),36,cv.height-150);
-    cx.font='700 54px "Barlow Condensed",sans-serif';cx.fillText(run?`${km(d)} km   ${run.dist>50?ms(el/(d/1000)):'--:--'} /km`:'pronto para correr',36,cv.height-70);
-    if(S.hr&&hrDev){cx.fillStyle='#ff5a5a';cx.fillText('❤ '+S.hr,cv.width-200,cv.height-70)}
-    if(recOn){cx.fillStyle='#ff5a5a';cx.beginPath();cx.arc(cv.width-50,58,14,0,7);cx.fill()}
-    raf=requestAnimationFrame(draw)};
-  cancelAnimationFrame(raf);draw();$('camMsg').textContent='O vídeo sai com tempo, distância e ritmo da corrida na tela.';
+  $('shCam').classList.add('on');$('camOut').innerHTML='';setCamMode(camMode);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camMsg').textContent='Câmera indisponível neste navegador.';return}
+  stopCam();
+  const tries=[{width:{ideal:3840},height:{ideal:2160}},{width:{ideal:1920},height:{ideal:1080}},{}];
+  for(const t of tries){try{camStream=await navigator.mediaDevices.getUserMedia({video:Object.assign({facingMode:facing,frameRate:{ideal:30}},t),audio:camMode==='video'});break}catch(e){try{camStream=await navigator.mediaDevices.getUserMedia({video:Object.assign({facingMode:facing},t)});break}catch(e2){}}}
+  if(!camStream){$('camMsg').textContent='Permita o uso da câmera para fotografar e gravar.';return}
+  const tr=camStream.getVideoTracks()[0];
+  try{const c=tr.getCapabilities?tr.getCapabilities():{};const adv={};if(c.focusMode&&c.focusMode.includes('continuous'))adv.focusMode='continuous';if(c.whiteBalanceMode&&c.whiteBalanceMode.includes('continuous'))adv.whiteBalanceMode='continuous';if(Object.keys(adv).length)await tr.applyConstraints({advanced:[adv]})}catch(e){}
+  camV=document.createElement('video');camV.playsInline=true;camV.muted=true;camV.srcObject=camStream;await camV.play();
+  const cv=$('camCv'),cx=cv.getContext('2d');
+  const draw=()=>{const vw=camV.videoWidth,vh=camV.videoHeight;if(!vw){raf=requestAnimationFrame(draw);return}
+    // vídeo: até Full HD em pé (1080x1920) para gravar liso; foto usa a resolução total do sensor
+    const port=vh>=vw,lim=1920,k=Math.min(1,lim/Math.max(vw,vh));const W=Math.round(vw*k),H=Math.round(vh*k);
+    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    cx.save();if(facing==='user'){cx.translate(W,0);cx.scale(-1,1)}cx.drawImage(camV,0,0,W,H);cx.restore();
+    overlay(cx,W,H,recOn);raf=requestAnimationFrame(draw)};
+  cancelAnimationFrame(raf);draw();
+  const s=tr.getSettings?tr.getSettings():{};$('camMsg').textContent=`Câmera ${s.width&&s.height?Math.max(s.width,s.height)+'×'+Math.min(s.width,s.height):''} · a foto e o vídeo saem com o ${appNm()} e os dados da corrida.`;
 }
 window.openCam=openCam;
-window.flipCam=()=>{if(recOn)return;facing=facing==='user'?'environment':'user';stopCam();openCam()};
+function setCamMode(m){if(recOn)return;const ch=m!==camMode;camMode=m;$('cmF').classList.toggle('on',m==='foto');$('cmV').classList.toggle('on',m==='video');$('recB').textContent=m==='foto'?'Tirar foto':'Gravar';$('recB').classList.remove('r');if(ch&&camStream)openCam()}
+window.setCamMode=setCamMode;
+window.flipCam=()=>{if(recOn)return;facing=facing==='user'?'environment':'user';openCam()};
 function stopCam(){cancelAnimationFrame(raf);if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null}
-window.closeCam=()=>{if(recOn)toggleRec();stopCam();closeSh('shCam')};
-function toggleRec(){
+window.closeCam=()=>{if(recOn)shoot();stopCam();closeSh('shCam')};
+function outCard(b,isV){const u=URL.createObjectURL(b),ext=isV?(b.type.includes('mp4')?'mp4':'webm'):'jpg',fn=`${(S.profile.app||'ritmo').replace(/\W/g,'').toLowerCase()}-${today()}-${Date.now()%1e5}.${ext}`;
+  $('camOut').innerHTML=(isV?`<video class="prev" src="${u}" controls playsinline></video>`:`<img class="prev" src="${u}" alt="Foto do treino" style="width:100%;border-radius:16px">`)+
+  `<div class="f2" style="margin-top:10px"><a class="btn g" href="${u}" download="${fn}">Salvar na galeria</a><button class="btn" id="shareB">Compartilhar</button></div><div class="mut small" style="margin-top:6px">Compartilhar abre Instagram, WhatsApp, Facebook e outros.</div>`;
+  $('shareB').onclick=()=>shareFile(b,fn)}
+async function shoot(){
   if(!camStream){openCam();return}
+  if(camMode==='foto'){
+    beep(1400,.05);const tr=camStream.getVideoTracks()[0];let bmp=null;
+    try{if(window.ImageCapture){const ic=new ImageCapture(tr);const pc=await ic.getPhotoCapabilities().catch(()=>null);
+      const bl=await ic.takePhoto(pc&&pc.imageWidth?{imageWidth:pc.imageWidth.max,imageHeight:pc.imageHeight.max}:{});bmp=await createImageBitmap(bl)}}catch(e){bmp=null}
+    const W=bmp?bmp.width:camV.videoWidth,H=bmp?bmp.height:camV.videoHeight,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    x.save();if(facing==='user'){x.translate(W,0);x.scale(-1,1)}x.drawImage(bmp||camV,0,0,W,H);x.restore();overlay(x,W,H,false);
+    c.toBlob(b=>{outCard(b,false);toast(`Foto ${W}×${H} pronta`)},'image/jpeg',.95);return}
   if(!recOn){const st=$('camCv').captureStream(30);camStream.getAudioTracks().forEach(t=>st.addTrack(t));
-    const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+    const mt=['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
     if(!mt){toast('Este navegador não grava vídeo');return}
-    chunks=[];rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:4e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    rec.onstop=()=>{const b=new Blob(chunks,{type:mt.split(';')[0]}),u=URL.createObjectURL(b),ext=mt.includes('mp4')?'mp4':'webm',fn=`${(S.profile.app||'ritmo').toLowerCase()}-${today()}.${ext}`;
-      $('camOut').innerHTML=`<video class="prev" src="${u}" controls playsinline></video><div class="f2" style="margin-top:10px"><a class="btn g" href="${u}" download="${fn}">Baixar vídeo</a><button class="btn" id="shareB">Compartilhar</button></div>`;
-      $('shareB').onclick=async()=>{const f=new File([b],fn,{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Meu treino'})}catch(e){}}else toast('Use “Baixar vídeo” e poste pela galeria')}};
-    rec.start(1000);recOn=true;$('recB').innerHTML='<span class="rdot"></span>Parar';$('recB').classList.add('r')}
+    chunks=[];rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:16e6,audioBitsPerSecond:192e3});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=()=>outCard(new Blob(chunks,{type:mt.split(';')[0]}),true);
+    rec.start(1000);recOn=true;recT0=Date.now();$('recB').innerHTML='<span class="rdot"></span>Parar';$('recB').classList.add('r')}
   else{rec.stop();recOn=false;$('recB').textContent='Gravar';$('recB').classList.remove('r')}
 }
-window.toggleRec=toggleRec;
+window.shoot=shoot;window.toggleRec=shoot;
+
+/* ======================= COMPARTILHAR ======================= */
+async function shareFile(b,fn,text){
+  const f=new File([b],fn,{type:b.type});text=text||shareTxt();
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text,title:appNm()});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Salvo no celular. Poste pela galeria.')}
+window.shareFile=shareFile;
+function shareTxt(r){const h=S.profile.insta?' @'+S.profile.insta.replace(/^@/,''):'';
+  return r?`🏃 Corri ${km(r.dist)} km em ${hms(r.sec)} (ritmo ${pace(r.sec,r.dist)}/km) com o ${appNm()}${h}! 💪\n${location.origin}`:`Treino com o ${appNm()}${h} 💪 ${location.origin}`}
+function runCard(r){return new Promise(ok=>{
+  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16200f');g.addColorStop(1,'#0c100f');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const fin=()=>{
+    x.fillStyle='#c6ff4a';x.font='800 64px "Barlow Condensed",sans-serif';x.fillText(appNm(),80,150);
+    x.fillStyle='#8d9b95';x.font='500 38px Barlow,sans-serif';x.fillText(new Date(r.t).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}),80,210);
+    // trajeto
+    const pts=(r.track||[]).flat();if(pts.length>1){const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),mla=Math.min(...la),Mla=Math.max(...la),mlo=Math.min(...lo),Mlo=Math.max(...lo);
+      const cl=Math.cos((mla+Mla)/2*Math.PI/180),bw=Math.max((Mlo-mlo)*cl,1e-6),bh=Math.max(Mla-mla,1e-6),box=[110,300,860,820],sc=Math.min(box[2]/bw,box[3]/bh),ox=box[0]+(box[2]-bw*sc)/2,oy=box[1]+(box[3]-bh*sc)/2;
+      const P=p=>[ox+(p[1]-mlo)*cl*sc,oy+(Mla-p[0])*sc];x.lineCap=x.lineJoin='round';
+      r.track.forEach(sg=>{x.strokeStyle='rgba(198,255,74,.25)';x.lineWidth=30;x.beginPath();sg.forEach((p,i)=>{const q=P(p);i?x.lineTo(...q):x.moveTo(...q)});x.stroke();x.strokeStyle='#c6ff4a';x.lineWidth=12;x.stroke()});
+      const a=P(pts[0]),z=P(pts[pts.length-1]);x.fillStyle='#3fd6c4';x.beginPath();x.arc(...a,18,0,7);x.fill();x.fillStyle='#ff5a5a';x.beginPath();x.arc(...z,18,0,7);x.fill()}
+    x.fillStyle='#fff';x.font='800 230px "Barlow Condensed",sans-serif';x.fillText(km(r.dist),80,1360);const kw=x.measureText(km(r.dist)).width;
+    x.fillStyle='#c6ff4a';x.font='700 80px "Barlow Condensed",sans-serif';x.fillText('KM',100+kw,1360);
+    const st=[[hms(r.sec),'TEMPO'],[pace(r.sec,r.dist),'RITMO /KM'],[String(r.kcal),'KCAL']];
+    st.forEach(([v,l],i)=>{const X=80+i*320;x.fillStyle='#fff';x.font='700 84px "Barlow Condensed",sans-serif';x.fillText(v,X,1600);x.fillStyle='#8d9b95';x.font='600 32px Barlow,sans-serif';x.fillText(l,X,1650)});
+    if(S.profile.insta){x.fillStyle='#fff';x.font='600 40px Barlow,sans-serif';x.fillText('@'+S.profile.insta.replace(/^@/,''),80,1810)}
+    x.fillStyle='#8d9b95';x.font='500 32px Barlow,sans-serif';x.textAlign='right';x.fillText(location.host||'ritmo',W-80,1810);x.textAlign='left';
+    c.toBlob(ok,'image/png')};
+  if(S.profile.photo){const im=new Image();im.onload=()=>{x.save();x.beginPath();x.arc(W-150,150,70,0,7);x.clip();x.drawImage(im,W-220,80,140,140);x.restore();fin()};im.onerror=fin;im.src=S.profile.photo}else fin()})}
+window.shareRun=async(i,dest)=>{const r=S.runs[i];if(!r)return;
+  if(dest==='wa'){location.href='https://wa.me/?text='+encodeURIComponent(shareTxt(r));return}
+  toast('Criando a imagem…');const b=await runCard(r);shareFile(b,`corrida-${dkey(r.t)}.png`,shareTxt(r))};
+window.saveRunImg=async i=>{const b=await runCard(S.runs[i]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`corrida-${dkey(S.runs[i].t)}.png`;document.body.appendChild(a);a.click();a.remove();toast('Imagem salva no celular')};
+const shareBtns=i=>`<h2>Compartilhar</h2><div class="f2"><button class="btn" onclick="shareRun(${i})">Instagram / Stories</button><button class="btn" style="background:#25d366;color:#05200f" onclick="shareRun(${i},'wa')">WhatsApp</button></div>
+  <div class="f2" style="margin-top:10px"><button class="btn g" onclick="shareRun(${i})">Outras redes</button><button class="btn g" onclick="saveRunImg(${i})">Salvar imagem</button></div>
+  <div class="mut small" style="margin-top:6px">Gera uma imagem no formato Stories com o trajeto, km, tempo e ritmo. No WhatsApp vai o texto com o resumo.</div>`;
+
+/* ======================= AVISOS NO RELÓGIO (notificações) ======================= */
+async function notifyWatch(title,body){
+  if(!S.profile.watch||!('Notification' in window)||Notification.permission!=='granted')return;
+  const o={body,tag:'ritmo-treino',renotify:true,vibrate:[300,120,300],icon:'icon-192.png',badge:'icon-192.png',silent:false};
+  try{const r=await navigator.serviceWorker.getRegistration();if(r){r.showNotification(title,o);return}}catch(e){}
+  try{new Notification(title,o)}catch(e){}
+}
+window.notifyWatch=notifyWatch;
+async function watchOn(){
+  if(!('Notification' in window)){toast('Este navegador não envia notificações. Instale o app na tela inicial.');return false}
+  const p=await Notification.requestPermission();if(p!=='granted'){toast('Permita as notificações do app para o relógio receber os avisos');return false}
+  S.profile.watch=true;save();notifyWatch(appNm()+' conectado ao relógio ⌚','Se este aviso apareceu no seu relógio, está tudo pronto para correr!');return true}
 
 /* ======================= ANÁLISE ======================= */
 function renderAnalise(){
@@ -943,6 +1045,7 @@ window.viewRun=i=>{const r=S.runs[i];
   <div id="vmap" style="height:260px;border-radius:16px;overflow:hidden;background:#1a201e"></div>
   <div class="stats" style="margin-top:12px"><div class="st"><b>${km(r.dist)}</b><span>km</span></div><div class="st"><b>${hms(r.sec)}</b><span>tempo</span></div><div class="st"><b>${pace(r.sec,r.dist)}</b><span>ritmo</span></div><div class="st"><b>${r.kcal}</b><span>kcal</span></div><div class="st"><b>${r.hr||'--'}</b><span>bpm</span></div><div class="st"><b>${new Date(r.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</b><span>início</span></div></div>
   ${r.splits&&r.splits.length?`<h2>Parciais por km</h2>${r.splits.map((s,j)=>`<div class="row"><span class="num" style="width:40px">${j+1}</span><div style="flex:1" class="bar"><i style="width:${Math.min(100,Math.min(...r.splits)/s*100)}%"></i></div><span class="num">${ms(s)}</span></div>`).join('')}`:''}
+  ${shareBtns(i)}
   <button class="btn g w" style="margin-top:14px" onclick="delRun(${i})">Apagar corrida</button>`;
   $('shRun').classList.add('on');
   setTimeout(()=>{if(!window.L||!r.track||!r.track.length){$('vmap').innerHTML='<div class="mut small" style="padding:20px">Sem trajeto gravado</div>';return}
@@ -952,15 +1055,25 @@ window.viewRun=i=>{const r=S.runs[i];
 window.delRun=i=>{S.runs.splice(i,1);save();closeSh('shRun');renderAnalise();renderHome()};
 
 /* ======================= PERFIL ======================= */
-function fillProfile(){const p=S.profile;$('pName').value=p.name;$('pApp').value=p.app;$('pW').value=p.w;$('pH').value=p.h;$('pGoal').value=p.goal;$('pWater').value=p.water;$('pSteps').value=p.steps;
+function fillProfile(){const p=S.profile;$('pName').value=p.name;$('pApp').value=p.app;$('pW').value=p.w;$('pH').value=p.h;$('pGoal').value=p.goal;$('pWater').value=p.water;$('pSteps').value=p.steps;$('pAge').value=p.age||'';$('pSex').value=p.sex||'m';$('pInsta').value=p.insta?'@'+p.insta.replace(/^@/,''):'';
   const imc=p.w/((p.h/100)**2);$('pImc').value=isFinite(imc)?imc.toFixed(1).replace('.',',')+(imc<18.5?' · abaixo':imc<25?' · ideal':imc<30?' · sobrepeso':' · obesidade'):'';
-  [['tgVoice','voice'],['tgAuto','autopause'],['tgWake','wake'],['tgDuck','duck']].forEach(([i,k])=>$(i).classList.toggle('on',!!p[k]))}
+  $('pFc').value=p.age?Math.round(208-0.7*p.age)+' bpm · Zona 2: '+Math.round((208-0.7*p.age)*.6)+'–'+Math.round((208-0.7*p.age)*.7)+' bpm':'preencha a idade';
+  $('pHead').textContent=p.name||'Seu perfil';const tk=S.runs.reduce((a,b)=>a+b.dist,0)/1000;$('pSub').textContent=`${S.runs.length} corridas · ${tk.toFixed(1).replace('.',',')} km${p.age?' · '+p.age+' anos':''}${p.insta?' · @'+p.insta.replace(/^@/,''):''}`;
+  $('pAv').querySelector('img')?.remove();if(p.photo){const im=document.createElement('img');im.src=p.photo;im.alt='';$('pAv').prepend(im);$('pAv').querySelector('svg').style.display='none'}
+  $('bkInfo').textContent=S.lastBackup?'Último backup: '+new Date(S.lastBackup).toLocaleDateString('pt-BR'):'Você ainda não fez backup.';
+  [['tgVoice','voice'],['tgAuto','autopause'],['tgWake','wake'],['tgDuck','duck'],['tgWatch','watch']].forEach(([i,k])=>$(i).classList.toggle('on',!!p[k]))}
 window.saveProfile=()=>{const p=S.profile,n=(v,d)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>0?v:d};
   p.name=$('pName').value.trim();p.app=$('pApp').value.trim()||'RITMO';p.w=n($('pW').value,75);p.h=n($('pH').value,175);p.goal=n($('pGoal').value,20);p.water=n($('pWater').value,2000);p.steps=n($('pSteps').value,8000);
-  save();fillProfile();renderHome();document.title=p.app+' — Corrida, Rádio e Música';toast('Perfil salvo')};
+  p.age=Math.round(n($('pAge').value,0))||null;p.sex=$('pSex').value;p.insta=$('pInsta').value.trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/.*$/,'');
+  save();fillProfile();renderHome();document.title=p.app+' — Corrida, Rádio e Música';toast('Perfil salvo ✓')};
+window.setPhoto=inp=>{const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=360;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.profile.photo=c.toDataURL('image/jpeg',.85);save();fillProfile();renderHome();toast('Foto salva')};im.src=URL.createObjectURL(f);inp.value=''};
+window.togWatch=async()=>{if(S.profile.watch){S.profile.watch=false;save();fillProfile();return}await watchOn();fillProfile()};
+window.testWatch=async()=>{if(!S.profile.watch){if(!await watchOn())return;fillProfile();return}notifyWatch(appNm()+' ⌚ teste','1,00 km · 6:10 · ritmo 6:10/km. Se apareceu no relógio, está funcionando!');toast('Aviso enviado. Olhe o relógio.')};
 window.tog=k=>{S.profile[k]=!S.profile[k];save();fillProfile();if(k==='voice'&&S.profile.voice)say('Voz ligada')};
-window.exportData=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ritmo-copia-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Cópia salva em Downloads')};
-window.importData=inp=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.profile)throw 0;S=Object.assign({},DEF,d);S.profile=Object.assign({},DEF.profile,d.profile);save();renderHome();fillProfile();toast('Dados restaurados')}).catch(()=>toast('Arquivo inválido'));inp.value=''};
+window.exportData=async()=>{S.lastBackup=Date.now();save();const b=new Blob([JSON.stringify(S)],{type:'application/json'}),fn='backup-ritmo-'+today()+'.json',f=new File([b],fn,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Backup '+appNm(),text:'Backup dos meus treinos no '+appNm()+'. Guarde este arquivo.'});fillProfile();return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();fillProfile();toast('Backup salvo em Downloads')};
+window.importData=inp=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.profile)throw 0;S=Object.assign({},DEF,d);S.profile=Object.assign({},DEF.profile,d.profile);save();renderHome();fillProfile();toast('Backup recuperado: '+S.runs.length+' corridas')}).catch(()=>toast('Esse arquivo não é um backup do app'));inp.value=''};
 
 /* ======================= INÍCIO DO APP ======================= */
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
