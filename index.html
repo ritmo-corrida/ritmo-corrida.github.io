@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0c100f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>RITMO — Corrida, Rádio e Música</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0c100f;--card:#161c1a;--card2:#1d2522;--line:#28322e;--ink:#eef4f0;--mut:#8d9b95;--acc:#c6ff4a;--acc2:#9be21f;--rad:#ff7a3c;--mus:#3fd6c4;--blu:#5aa8ff;--red:#ff5a5a;
+--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+.num{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.2px}
+.mut{color:var(--mut)}
+#app{max-width:520px;margin:0 auto;min-height:100vh;position:relative}
+.scr{display:none;padding:calc(14px + var(--st)) 16px calc(150px + var(--sb))}
+.scr.on{display:block}
+h1{font:800 30px/1.05 "Barlow Condensed";margin:0;letter-spacing:.3px;text-transform:uppercase}
+h2{font:700 22px/1.1 "Barlow Condensed";margin:22px 0 10px;text-transform:uppercase;letter-spacing:.4px}
+h3{margin:0;font-size:17px;font-weight:700}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ib{width:44px;height:44px;border-radius:14px;background:var(--card);display:grid;place-items:center}
+.ib svg{width:22px;height:22px}
+.wx{display:flex;align-items:center;gap:10px;margin:10px 0 14px;color:var(--mut)}
+.wx b{color:var(--ink);font:700 22px "Barlow Condensed"}
+.wx svg{width:28px;height:28px;color:#ffd23f}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--card);border-radius:18px;padding:10px 8px}
+.wd{text-align:center;border-radius:12px;padding:6px 0;position:relative}
+.wd .n{font:700 20px "Barlow Condensed";display:block}
+.wd .d{font-size:11px;color:var(--mut);text-transform:uppercase}
+.wd.t{background:var(--acc);color:#10160b}.wd.t .d{color:#2b3a12}
+.wd.r:after{content:"";position:absolute;left:50%;bottom:2px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.wd.t.r:after{background:#10160b}
+.card{background:var(--card);border-radius:20px;padding:16px;position:relative;overflow:hidden}
+.today{display:flex;gap:14px;align-items:center;border:1px solid var(--line)}
+.today .ic{width:62px;height:62px;border-radius:16px;background:linear-gradient(135deg,#2a3a1a,#1a2312);display:grid;place-items:center;flex:none}
+.today .ic svg{width:34px;height:34px;color:var(--acc)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;background:var(--acc);color:#10160b;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.btn.g{background:var(--card2);color:var(--ink)}
+.btn.r{background:var(--red);color:#fff}
+.btn.w{width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.tile{background:var(--card);border-radius:20px;padding:14px;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;position:relative;overflow:hidden}
+.tile .lb{font:700 15px/1.15 "Barlow Condensed";text-transform:uppercase;letter-spacing:.4px}
+.tile .big{font:700 30px/1 "Barlow Condensed"}
+.tile small{color:var(--mut);font-size:13px;line-height:1.25}
+.tile svg.i{width:26px;height:26px}
+.t-rad{background:linear-gradient(150deg,#ff8a45,#c2411c)}
+.t-mus{background:linear-gradient(150deg,#28c2b0,#13675f)}
+.t-rad small,.t-mus small{color:rgba(255,255,255,.85)}
+.eq{display:flex;gap:3px;align-items:flex-end;height:18px}
+.eq i{width:4px;background:#fff;border-radius:2px;height:30%;opacity:.9}
+.playing .eq i{animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}.eq i:nth-child(4){animation-delay:.1s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.ring{width:54px;height:54px}
+.bar{height:8px;background:var(--card2);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .4s}
+.mini{display:flex;gap:6px;align-items:center}
+.mini button{width:34px;height:34px;border-radius:10px;background:var(--card2);font-weight:700;font-size:18px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(12,16,15,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--sb))}
+nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:6px 0;text-transform:uppercase;letter-spacing:.3px;font-weight:600}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+nav .go{position:relative;top:-14px}
+nav .go span.d{width:62px;height:62px;transform:rotate(45deg);background:var(--acc);border-radius:16px;display:grid;place-items:center;box-shadow:0 6px 22px rgba(198,255,74,.35)}
+nav .go span.d b{transform:rotate(-45deg);color:#10160b;font:800 22px "Barlow Condensed"}
+/* player bar */
+#pbar{position:fixed;left:0;right:0;bottom:calc(68px + var(--sb));z-index:39;display:none;padding:0 10px}
+#pbar.on{display:block}
+#pbar .in{max-width:500px;margin:0 auto;background:#222b28;border:1px solid var(--line);border-radius:16px;padding:8px 10px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#pbar .ttl{flex:1;font-size:14px;line-height:1.2;overflow:hidden}
+#pbar .ttl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pbar .ttl span{color:var(--mut);font-size:12px}
+.pb{width:40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;flex:none}
+.pb svg{width:20px;height:20px}
+.pb.p{background:var(--acc);color:#10160b}
+.dot{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center}
+/* tabs */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin:12px -16px 0;padding-left:16px;padding-right:16px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:9px 16px;border-radius:999px;background:var(--card);color:var(--mut);font-weight:600;font-size:14px;min-height:40px}
+.tab.on{background:var(--acc);color:#10160b}
+.wk{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:12px;margin-top:12px;width:100%;text-align:left}
+.wk .art{width:84px;height:84px;border-radius:16px;flex:none;display:grid;place-items:center}
+.wk .art svg{width:46px;height:46px}
+.wk .meta{font-size:13px;color:var(--mut);margin-top:4px}
+.chip{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mut);margin-top:6px}
+.hero{border-radius:22px;padding:18px;background:linear-gradient(135deg,#283d12,#12190b);margin-top:12px}
+.hero .big{font:800 34px/1 "Barlow Condensed";text-transform:uppercase}
+/* go */
+#go{padding:0;min-height:100vh}
+#go.on{display:flex;flex-direction:column}
+.gost{padding:calc(12px + var(--st)) 16px 10px;background:var(--bg)}
+.gotime{font:800 64px/1 "Barlow Condensed";text-align:center;letter-spacing:1px}
+.go3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-top:8px}
+.go3 b{display:block;font:700 28px/1 "Barlow Condensed"}
+.go3 span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+#map{flex:1;min-height:300px;background:#1a201e}
+.gobot{padding:12px 16px calc(150px + var(--sb));background:var(--bg)}
+.ctr{display:flex;gap:12px;justify-content:center;align-items:center}
+.bigb{width:92px;height:92px;border-radius:50%;font:800 20px "Barlow Condensed";text-transform:uppercase;background:var(--acc);color:#10160b;box-shadow:0 8px 30px rgba(198,255,74,.3)}
+.bigb.r{background:var(--red);color:#fff;box-shadow:none}
+.bigb.s{width:66px;height:66px;font-size:15px;background:var(--card2);color:var(--ink);box-shadow:none}
+.gps{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.gps i{width:9px;height:9px;border-radius:50%;background:var(--red)}
+.gps.ok i{background:var(--acc)}.gps.mid i{background:#ffc43a}
+.seg{background:var(--card);border-radius:14px;padding:10px 12px;margin-top:10px;display:none;align-items:center;justify-content:space-between}
+.seg.on{display:flex}
+.seg b{font:700 22px "Barlow Condensed";text-transform:uppercase}
+.modes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
+.modes::-webkit-scrollbar{display:none}
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .bd{background:#121816;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(24px + var(--sb));border-top:1px solid var(--line)}
+.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .tx{flex:1;overflow:hidden}
+.row .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tx span{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.logo{position:relative;width:44px;height:44px;border-radius:12px;background:var(--card2);flex:none;display:grid;place-items:center;font:800 16px "Barlow Condensed";color:var(--rad);overflow:hidden}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.star{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--mut)}
+.star.on{color:#ffd23f}
+.star svg{width:22px;height:22px}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.links a{background:var(--card2);border-radius:12px;padding:10px;text-align:center;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+/* workout player */
+#wp{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;flex-direction:column;padding:calc(14px + var(--st)) 18px calc(20px + var(--sb))}
+#wp.on{display:flex}
+.wpc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.wpc h1{font-size:36px}
+.timer{position:relative;width:220px;height:220px}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font:800 64px "Barlow Condensed"}
+.fig svg{width:110px;height:110px;color:var(--acc)}
+.rest .timer circle.pr{stroke:var(--blu)}
+.rest h1{color:var(--blu)}
+/* analysis */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st{background:var(--card);border-radius:16px;padding:12px}
+.st b{display:block;font:700 26px/1.05 "Barlow Condensed"}
+.st span{font-size:12px;color:var(--mut)}
+.chart{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:150px;margin-top:10px}
+.chart div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mut)}
+.chart i{width:100%;max-width:30px;border-radius:7px 7px 3px 3px;background:var(--acc);min-height:3px}
+.chart i.z{background:var(--card2)}
+.rec{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* forms */
+.fld{margin-top:12px}
+.fld label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line)}
+.tg{width:52px;height:30px;border-radius:999px;background:var(--card2);position:relative;flex:none;border:1px solid var(--line)}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mut);transition:.2s}
+.tg.on{background:var(--acc)}.tg.on:after{left:25px;background:#10160b}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cd{position:fixed;inset:0;z-index:80;background:rgba(12,16,15,.92);display:none;place-items:center;font:800 160px "Barlow Condensed";color:var(--acc)}
+#cd.on{display:grid}
+#toast{position:fixed;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);z-index:90;background:#26302c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90vw;text-align:center}
+#toast.on{display:block}
+video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
+.cam{position:relative;border-radius:18px;overflow:hidden;background:#000}
+.cam canvas{width:100%;display:block}
+.rdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:6px;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+.leaflet-container{background:#1a201e;font:inherit}
+.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ============ INÍCIO ============ -->
+<section class="scr on" id="home">
+  <div class="top">
+    <div>
+      <h1 id="appName">RITMO</h1>
+      <div class="mut small">Corrida · Rádio · Música</div>
+    </div>
+    <button class="ib" onclick="show('perfil')" aria-label="Perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+  </div>
+  <button class="wx" id="wx" onclick="loadWeather(true)" style="padding:0">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <span><b id="wxT">--°C</b> · <span id="wxC">toque para ver o clima da sua cidade</span></span>
+  </button>
+  <div class="week" id="week"></div>
+
+  <h2>Treino de hoje</h2>
+  <div class="card today">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 3 3 1M11 15l-2-3"/></svg></div>
+    <div style="flex:1">
+      <h3>Registrar corrida</h3>
+      <div class="mut small" id="todayTxt">Plano 5K</div>
+      <button class="btn" style="margin-top:10px;min-height:40px;font-size:14px" onclick="startFromHome()">Comece agora</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="tile t-rad" id="tRad" onclick="openRadio()">
+      <div class="top"><span class="lb">Rádio<br>preferida</span><div class="eq"><i></i><i></i><i></i><i></i></div></div>
+      <small id="radName">Escolha sua rádio grátis</small>
+      <div class="mini"><button onclick="event.stopPropagation();quickRadio()" aria-label="Tocar rádio" id="radBtn">▶</button></div>
+    </div>
+    <div class="tile t-mus" id="tMus" onclick="openMusic()">
+      <div class="top"><span class="lb">Músicas<br>playlist</span><div class="eq"><i></i><i></i><i></i><i></i></div></div>
+      <small id="musName">Suas músicas do celular</small>
+      <div class="mini"><button onclick="event.stopPropagation();quickMusic()" aria-label="Tocar playlist" id="musBtn">▶</button></div>
+    </div>
+
+    <div class="tile" onclick="enableSteps()">
+      <div class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#5aa8ff" stroke-width="2" stroke-linecap="round"><path d="M7 4c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM16 9c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM5 17h4M14 21h4"/></svg><span class="lb">Passos</span></div>
+      <div><div class="big" id="stepsN">0</div><small id="stepsS">toque para ativar o contador</small></div>
+      <div class="bar"><i id="stepsBar" style="width:0;background:var(--blu)"></i></div>
+    </div>
+    <div class="tile" onclick="addWater(250)">
+      <div class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#3fd6c4" stroke-width="2"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><span class="lb">Água</span></div>
+      <div><div class="big"><span id="waterN">0</span> <span style="font-size:18px">ml</span></div><small id="waterS">toque = +250 ml</small></div>
+      <div class="mini"><button onclick="event.stopPropagation();addWater(-250)" aria-label="Menos água">−</button><div class="bar" style="flex:1"><i id="waterBar" style="width:0;background:var(--mus)"></i></div></div>
+    </div>
+
+    <div class="tile" onclick="connectHR()">
+      <div class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#ff5a5a" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M9 12h1.5l1-2 1.5 4 1-2H15"/></svg><span class="lb">Relógio<br>smartwatch</span></div>
+      <div><div class="big"><span id="hrN">--</span> <span style="font-size:18px">bpm</span></div><small id="hrS">toque para conectar via Bluetooth</small></div>
+    </div>
+    <div class="tile" onclick="openCam()">
+      <div class="top"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#c6ff4a" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg><span class="lb">Vídeo celular<br>gravar</span></div>
+      <small>Grave seu treino com tempo, distância e ritmo na tela</small>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLANO ============ -->
+<section class="scr" id="plano">
+  <h1>Plano de treino</h1>
+  <div class="mut small">Alongamento, emagrecimento, barriga e força: com timer e voz.</div>
+  <div class="tabs" id="ptabs"></div>
+  <div id="plist"></div>
+</section>
+
+<!-- ============ GO ============ -->
+<section class="scr" id="go">
+  <div class="gost">
+    <div class="top">
+      <span class="gps" id="gps"><i></i><span>GPS procurando…</span></span>
+      <span class="gps"><span id="goHr"></span></span>
+    </div>
+    <div class="gotime num" id="gTime">00:00:00</div>
+    <div class="go3">
+      <div><b id="gDist">0,00</b><span>km</span></div>
+      <div><b id="gPace">--:--</b><span>ritmo /km</span></div>
+      <div><b id="gKcal">0</b><span>kcal</span></div>
+    </div>
+    <div class="seg" id="gSeg"><span class="mut small" id="gSegN">Intervalo</span><b id="gSegT">Corra</b><span class="num" style="font-size:22px" id="gSegR">0:00</span></div>
+  </div>
+  <div id="map"></div>
+  <div class="gobot">
+    <div class="modes" id="gModes"></div>
+    <div class="ctr" id="gCtr"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+      <button class="btn g" style="min-height:40px;font-size:13px" onclick="openRadio()">Rádio</button>
+      <button class="btn g" style="min-height:40px;font-size:13px" onclick="openMusic()">Músicas</button>
+      <button class="btn g" style="min-height:40px;font-size:13px" onclick="openWork('pre')">Alongar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ANÁLISE ============ -->
+<section class="scr" id="analise">
+  <h1>Análise</h1>
+  <div class="mut small" id="anSub"></div>
+  <h2>Esta semana</h2>
+  <div class="card">
+    <div class="top"><div><span class="num" style="font-size:40px" id="anWeek">0,0</span> <span class="mut">/ <span id="anGoal">20</span> km</span></div><span class="mut small" id="anPct">0%</span></div>
+    <div class="bar" style="margin-top:8px"><i id="anBar" style="width:0"></i></div>
+    <div class="chart" id="anChart"></div>
+  </div>
+  <div class="stats" style="margin-top:12px">
+    <div class="st"><b id="anRuns">0</b><span>corridas no mês</span></div>
+    <div class="st"><b id="anKm">0</b><span>km no mês</span></div>
+    <div class="st"><b id="anWo">0</b><span>treinos no mês</span></div>
+  </div>
+  <h2>Melhores recordes</h2>
+  <div class="rec" id="anRec"></div>
+  <h2>Histórico</h2>
+  <div class="card" id="anHist" style="padding:4px 16px"></div>
+</section>
+
+<!-- ============ PERFIL ============ -->
+<section class="scr" id="perfil">
+  <h1>Perfil</h1>
+  <div class="card" style="margin-top:12px">
+    <div class="fld" style="margin-top:0"><label>Seu nome</label><input id="pName" placeholder="Seu nome"></div>
+    <div class="fld"><label>Nome do app (aparece no topo)</label><input id="pApp" placeholder="RITMO"></div>
+    <div class="f2">
+      <div class="fld"><label>Peso (kg)</label><input id="pW" type="number" inputmode="decimal"></div>
+      <div class="fld"><label>Altura (cm)</label><input id="pH" type="number" inputmode="numeric"></div>
+      <div class="fld"><label>Meta semanal (km)</label><input id="pGoal" type="number" inputmode="numeric"></div>
+      <div class="fld"><label>Meta de água (ml)</label><input id="pWater" type="number" inputmode="numeric"></div>
+      <div class="fld"><label>Meta de passos</label><input id="pSteps" type="number" inputmode="numeric"></div>
+      <div class="fld"><label>IMC</label><input id="pImc" disabled></div>
+    </div>
+    <button class="btn w" style="margin-top:14px" onclick="saveProfile()">Salvar perfil</button>
+  </div>
+  <h2>Corrida</h2>
+  <div class="card" style="padding:4px 16px">
+    <div class="sw"><div><b>Feedback de voz</b><div class="mut small">Avisa cada km, tempo e ritmo</div></div><button class="tg" id="tgVoice" onclick="tog('voice')"></button></div>
+    <div class="sw"><div><b>Pausa automática</b><div class="mut small">Para o tempo quando você para</div></div><button class="tg" id="tgAuto" onclick="tog('autopause')"></button></div>
+    <div class="sw"><div><b>Tela sempre ligada na corrida</b><div class="mut small">Mantém o GPS mais preciso</div></div><button class="tg" id="tgWake" onclick="tog('wake')"></button></div>
+    <div class="sw"><div><b>Baixar volume da música na voz</b><div class="mut small">A música abaixa quando o app fala</div></div><button class="tg" id="tgDuck" onclick="tog('duck')"></button></div>
+  </div>
+  <h2>Seus dados</h2>
+  <div class="card">
+    <div class="mut small">Tudo fica salvo só neste celular. Faça cópia de segurança de vez em quando.</div>
+    <div class="f2" style="margin-top:12px">
+      <button class="btn g" onclick="exportData()">Exportar cópia</button>
+      <label class="btn g" style="cursor:pointer">Importar cópia<input type="file" accept=".json" hidden onchange="importData(this)"></label>
+    </div>
+  </div>
+  <h2>Instalar no celular</h2>
+  <div class="card small mut">
+    Android (Chrome): menu ⋮ → <b style="color:var(--ink)">Adicionar à tela inicial</b>.<br>
+    iPhone (Safari): botão Compartilhar → <b style="color:var(--ink)">Adicionar à Tela de Início</b>.<br><br>
+    Para o GPS funcionar, o app precisa estar aberto por um endereço <b style="color:var(--ink)">https</b> (ex.: GitHub Pages).
+  </div>
+</section>
+</div>
+
+<!-- player bar -->
+<div id="pbar"><div class="in">
+  <div class="dot" id="pbDot" style="background:var(--rad)"><div class="eq"><i></i><i></i><i></i><i></i></div></div>
+  <div class="ttl"><b id="pbT">—</b><span id="pbS">—</span></div>
+  <button class="pb" onclick="prevTrack()" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+  <button class="pb p" onclick="togglePlay()" aria-label="Tocar ou pausar" id="pbP"></button>
+  <button class="pb" onclick="nextTrack()" aria-label="Próxima"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+</div></div>
+
+<nav><div class="in">
+  <button data-s="home" class="on" onclick="show('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-s="plano" onclick="show('plano')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16M18 4v16M3 8v8M21 8v8M6 12h12"/></svg>Plano</button>
+  <button data-s="go" class="go" onclick="show('go')"><span class="d"><b>GO</b></span></button>
+  <button data-s="analise" onclick="show('analise')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Análise</button>
+  <button data-s="perfil" onclick="show('perfil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</button>
+</div></nav>
+
+<!-- sheets -->
+<div class="sheet" id="shRadio" onclick="if(event.target===this)closeSh(this)"><div class="bd">
+  <div class="sh-top"><h2 style="margin:0">Rádios grátis</h2><button class="ib" onclick="closeSh('shRadio')">✕</button></div>
+  <input id="rq" placeholder="Buscar rádio (ex.: Gaúcha, Atlântida, Jovem Pan)" onkeydown="if(event.key==='Enter')radioSearch({name:this.value})">
+  <div class="tabs" id="rtags" style="margin-top:10px"></div>
+  <div id="rfav"></div>
+  <div class="mut small" id="rmsg" style="margin-top:10px"></div>
+  <div id="rlist"></div>
+</div></div>
+
+<div class="sheet" id="shMusic" onclick="if(event.target===this)closeSh(this)"><div class="bd">
+  <div class="sh-top"><h2 style="margin:0">Minha playlist</h2><button class="ib" onclick="closeSh('shMusic')">✕</button></div>
+  <label class="btn w" style="cursor:pointer">+ Adicionar músicas do celular<input type="file" accept="audio/*" multiple hidden onchange="addTracks(this)"></label>
+  <div class="f2" style="margin-top:10px">
+    <button class="btn g" onclick="togShuffle()" id="shufB">Aleatório</button>
+    <button class="btn g" onclick="playMusic(0)">Tocar tudo</button>
+  </div>
+  <div id="mlist" style="margin-top:6px"></div>
+  <div class="mut small" style="margin-top:14px">Também grátis, no app de cada um (abre fora do RITMO):</div>
+  <div class="links">
+    <a href="https://open.spotify.com/search/corrida" target="_blank" rel="noopener">Spotify</a>
+    <a href="https://music.youtube.com/search?q=musica+para+correr" target="_blank" rel="noopener">YouTube Music</a>
+    <a href="https://www.deezer.com/search/running" target="_blank" rel="noopener">Deezer</a>
+  </div>
+</div></div>
+
+<div class="sheet" id="shCam" onclick="if(event.target===this)closeCam()"><div class="bd">
+  <div class="sh-top"><h2 style="margin:0">Gravar vídeo</h2><button class="ib" onclick="closeCam()">✕</button></div>
+  <div class="cam" id="camBox"><canvas id="camCv"></canvas></div>
+  <div class="mut small" id="camMsg" style="margin:10px 0">O vídeo sai com tempo, distância e ritmo da corrida na tela.</div>
+  <div class="f2">
+    <button class="btn g" onclick="flipCam()">Virar câmera</button>
+    <button class="btn" id="recB" onclick="toggleRec()">Gravar</button>
+  </div>
+  <div id="camOut" style="margin-top:12px"></div>
+</div></div>
+
+<div class="sheet" id="shRun" onclick="if(event.target===this)closeSh(this)"><div class="bd" id="runBd"></div></div>
+<div class="sheet" id="shWo" onclick="if(event.target===this)closeSh(this)"><div class="bd" id="woBd"></div></div>
+
+<!-- workout player -->
+<div id="wp">
+  <div class="top"><button class="ib" onclick="quitWork()">✕</button><span class="mut small" id="wpProg">1/10</span><button class="ib" onclick="openMusic()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+  <div class="wpc" id="wpc">
+    <div class="mut small" id="wpLab">AGORA</div>
+    <h1 id="wpName">—</h1>
+    <div class="fig" id="wpFig"></div>
+    <div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#1d2522" stroke-width="8"/><circle class="pr" id="wpRing" cx="50" cy="50" r="44" fill="none" stroke="#c6ff4a" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><b id="wpT">30</b></div>
+    <div class="mut" id="wpDesc" style="max-width:360px"></div>
+    <div class="mut small" id="wpNext"></div>
+  </div>
+  <div class="ctr">
+    <button class="bigb s" onclick="wpStep(-1)">Voltar</button>
+    <button class="bigb" id="wpPB" onclick="wpPause()">Pausar</button>
+    <button class="bigb s" onclick="wpStep(1)">Pular</button>
+  </div>
+</div>
+
+<div id="cd">3</div>
+<div id="toast"></div>
+<audio id="au" preload="none" playsinline></audio>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ======================= ESTADO ======================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='ritmo_v1';
+const DEF={profile:{name:'',app:'RITMO',w:75,h:175,goal:20,water:2000,steps:8000,voice:true,autopause:true,wake:true,duck:true},runs:[],water:{d:'',ml:0},steps:{d:'',n:0},fav:[],last:null,wo:[],plan5k:0,ch30:0,hr:null};
+let S;
+try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'));S.profile=Object.assign({},DEF.profile,S.profile)}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Memória cheia: exporte uma cópia e apague corridas antigas')}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
+const km=m=>(m/1000).toFixed(2).replace('.',',');
+const hms=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const ms=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const pace=(sec,m)=>m>=50&&sec>0?ms(sec/(m/1000)):'--:--';
+let tT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2600)}
+window.toast=toast;
+
+/* ======================= VOZ ======================= */
+let ctxA;
+function beep(f=880,d=.12){try{ctxA=ctxA||new (window.AudioContext||window.webkitAudioContext)();const o=ctxA.createOscillator(),g=ctxA.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(ctxA.destination);o.start();o.stop(ctxA.currentTime+d)}catch(e){}}
+function say(t){
+  if(!S.profile.voice||!('speechSynthesis' in window))return;
+  const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=1.02;
+  const v=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;
+  const au=$('au');let old=au.volume;
+  if(S.profile.duck&&!au.paused){au.volume=.25;u.onend=u.onerror=()=>{au.volume=old}}
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+const falaTempo=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+(h>1?' horas ':' hora '):'')+(m?m+(m>1?' minutos ':' minuto '):'')+(x?'e '+x+' segundos':'')};
+
+/* ======================= NAVEGAÇÃO ======================= */
+let cur='home';
+function show(id){
+  cur=id;document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+  window.scrollTo(0,0);
+  if(id==='go')initMap();
+  if(id==='analise')renderAnalise();
+  if(id==='perfil')fillProfile();
+  if(id==='home')renderHome();
+  updPbar();
+}
+window.show=show;
+function closeSh(e){(typeof e==='string'?$(e):e).classList.remove('on')}
+window.closeSh=closeSh;
+
+/* ======================= INÍCIO ======================= */
+function renderHome(){
+  $('appName').textContent=S.profile.app||'RITMO';
+  const d=new Date(),start=new Date(d);start.setDate(d.getDate()-d.getDay());
+  const runDays=new Set(S.runs.map(r=>dkey(r.t)).concat(S.wo.map(w=>dkey(w.t))));
+  let h='';for(let i=0;i<7;i++){const x=new Date(start);x.setDate(start.getDate()+i);const k=dkey(x);
+    h+=`<div class="wd ${k===today()?'t':''} ${runDays.has(k)?'r':''}"><span class="n">${String(x.getDate()).padStart(2,'0')}</span><span class="d">${DIAS[i]}</span></div>`}
+  $('week').innerHTML=h;
+  const s=plan5k[Math.min(S.plan5k,plan5k.length-1)];
+  $('todayTxt').textContent=S.plan5k>=plan5k.length?'Plano 5K concluído! Corra livre ou na Zona 2':`Plano 5K · Semana ${s.w}, sessão ${s.s} · ${s.desc}`;
+  if(S.water.d!==today()){S.water={d:today(),ml:0}}
+  if(S.steps.d!==today()){S.steps={d:today(),n:0}}
+  $('waterN').textContent=S.water.ml;$('waterBar').style.width=Math.min(100,S.water.ml/S.profile.water*100)+'%';
+  $('waterS').textContent=`meta ${S.profile.water} ml · toque = +250`;
+  renderSteps();
+  const f=S.fav[0];$('radName').textContent=f?f.name:'Escolha sua rádio grátis';
+  $('musName').textContent=tracks.length?tracks.length+' músicas salvas':'Suas músicas do celular';
+  if(S.hr)$('hrS').textContent=S.hr+(hrDev?' · conectado':' · toque para conectar');
+}
+function addWater(v){if(S.water.d!==today())S.water={d:today(),ml:0};S.water.ml=Math.max(0,S.water.ml+v);save();renderHome();if(v>0&&S.water.ml>=S.profile.water&&S.water.ml-v<S.profile.water)toast('Meta de água batida! 💧')}
+window.addWater=addWater;
+
+/* clima: Open-Meteo + cidade (grátis, sem chave) */
+const WX={0:'céu limpo',1:'quase limpo',2:'parcialmente nublado',3:'nublado',45:'neblina',48:'neblina',51:'garoa',53:'garoa',55:'garoa forte',61:'chuva fraca',63:'chuva',65:'chuva forte',80:'pancadas',81:'pancadas',82:'temporal',95:'trovoadas',96:'trovoadas',99:'trovoadas'};
+let pos0=null;
+function getPos(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('sem GPS'));navigator.geolocation.getCurrentPosition(p=>{pos0=p;ok(p)},no,{enableHighAccuracy:false,timeout:12000,maximumAge:600000})})}
+async function loadWeather(force){
+  try{
+    const c=JSON.parse(localStorage.getItem('ritmo_wx')||'null');
+    if(c&&!force&&Date.now()-c.t<30*60000){paintWx(c);return}
+    $('wxC').textContent='buscando clima…';
+    const p=await getPos(),la=p.coords.latitude,lo=p.coords.longitude;
+    const [w,g]=await Promise.all([
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&timezone=auto`).then(r=>r.json()),
+      fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=pt`).then(r=>r.json()).catch(()=>({}))
+    ]);
+    const o={t:Date.now(),temp:Math.round(w.current.temperature_2m),code:w.current.weather_code,hum:w.current.relative_humidity_2m,wind:Math.round(w.current.wind_speed_10m),city:g.city||g.locality||'sua cidade'};
+    localStorage.setItem('ritmo_wx',JSON.stringify(o));paintWx(o);
+  }catch(e){$('wxC').textContent='ative a localização e toque aqui'}
+}
+window.loadWeather=loadWeather;
+function paintWx(o){$('wxT').textContent=o.temp+'°C';$('wxC').textContent=`${o.city} · ${WX[o.code]||''} · umidade ${o.hum}%`}
+
+/* passos: acelerômetro do celular */
+let stepOn=false,lastStep=0,mag=9.8,above=false;
+async function enableSteps(){
+  if(stepOn){toast('Contador de passos já está ativo');return}
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')throw 0}}catch(e){toast('Permita o acesso ao movimento para contar passos');return}
+  if(!('DeviceMotionEvent' in window)){toast('Este aparelho não tem sensor de movimento');return}
+  window.addEventListener('devicemotion',onMotion);stepOn=true;toast('Contando passos enquanto o app está aberto');renderSteps();
+}
+window.enableSteps=enableSteps;
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  const m=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);mag=mag*.8+m*.2;const now=Date.now();
+  if(!above&&mag>11.2&&now-lastStep>280){above=true;lastStep=now;if(S.steps.d!==today())S.steps={d:today(),n:0};S.steps.n++;if(S.steps.n%20===0)save();if(cur==='home')renderSteps()}
+  else if(above&&mag<9.6)above=false;
+}
+function renderSteps(){$('stepsN').textContent=S.steps.n.toLocaleString('pt-BR');$('stepsBar').style.width=Math.min(100,S.steps.n/S.profile.steps*100)+'%';$('stepsS').textContent=stepOn?`meta ${S.profile.steps.toLocaleString('pt-BR')}`:'toque para ativar o contador'}
+
+/* smartwatch / cinta: Bluetooth padrão de frequência cardíaca */
+let hrDev=null;
+async function connectHR(){
+  if(!navigator.bluetooth){toast('Bluetooth no navegador só funciona no Chrome do Android ou computador');return}
+  try{
+    hrDev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+    hrDev.addEventListener('gattserverdisconnected',()=>{hrDev=null;$('hrS').textContent='desconectado · toque para conectar';$('goHr').textContent=''});
+    const sv=await(await hrDev.gatt.connect()).getPrimaryService('heart_rate');
+    const ch=await sv.getCharacteristic('heart_rate_measurement');
+    await ch.startNotifications();
+    ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0),b=f&1?v.getUint16(1,true):v.getUint8(1);S.hr=b;$('hrN').textContent=b;$('goHr').textContent='❤ '+b+' bpm';if(run)run.hrs.push(b)});
+    $('hrS').textContent=(hrDev.name||'Relógio')+' · conectado';toast('Relógio conectado');
+  }catch(e){if(e.name!=='NotFoundError')toast('Não conectou. No relógio, ative “transmitir frequência cardíaca”.')}
+}
+window.connectHR=connectHR;
+
+/* ======================= PLAYER (rádio + músicas) ======================= */
+const au=$('au');let mode=null,radioCur=null,tracks=[],qIdx=0,order=[],shuffleOn=false;
+const IP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',IPa='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+function updPbar(){
+  const on=!!mode;$('pbar').classList.toggle('on',on);
+  const pl=!au.paused;$('pbP').innerHTML=pl?IPa:IP;
+  $('tRad').classList.toggle('playing',pl&&mode==='radio');$('tMus').classList.toggle('playing',pl&&mode==='music');
+  $('radBtn').textContent=pl&&mode==='radio'?'❚❚':'▶';$('musBtn').textContent=pl&&mode==='music'?'❚❚':'▶';
+  $('pbar').querySelector('.dot').classList.toggle('playing',pl);
+  if(mode==='radio'&&radioCur){$('pbT').textContent=radioCur.name;$('pbS').textContent='Rádio ao vivo';$('pbDot').style.background='var(--rad)'}
+  if(mode==='music'&&tracks[order[qIdx]]){$('pbT').textContent=tracks[order[qIdx]].name;$('pbS').textContent=`Playlist · ${qIdx+1}/${order.length}`;$('pbDot').style.background='var(--mus)'}
+  if('mediaSession' in navigator)navigator.mediaSession.playbackState=pl?'playing':'paused';
+}
+['play','pause','ended','error'].forEach(ev=>au.addEventListener(ev,()=>{updPbar();if(ev==='ended'&&mode==='music')nextTrack();if(ev==='error'&&mode==='radio')toast('Esta rádio está fora do ar. Escolha outra.')}));
+function setMeta(t,a){if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t,artist:a,album:S.profile.app||'RITMO'});
+  navigator.mediaSession.setActionHandler('play',()=>au.play());navigator.mediaSession.setActionHandler('pause',()=>au.pause());
+  try{navigator.mediaSession.setActionHandler('nexttrack',nextTrack);navigator.mediaSession.setActionHandler('previoustrack',prevTrack)}catch(e){}}}
+function togglePlay(){if(!mode){openRadio();return}au.paused?au.play().catch(()=>toast('Toque de novo para tocar')):au.pause()}
+window.togglePlay=togglePlay;
+function nextTrack(){if(mode==='music'&&order.length){playIdx((qIdx+1)%order.length)}else if(mode==='radio'&&S.fav.length>1){const i=S.fav.findIndex(f=>f.id===radioCur.id);playRadio(S.fav[(i+1)%S.fav.length])}}
+function prevTrack(){if(mode==='music'&&order.length){if(au.currentTime>4){au.currentTime=0;return}playIdx((qIdx-1+order.length)%order.length)}else if(mode==='radio'&&S.fav.length>1){const i=S.fav.findIndex(f=>f.id===radioCur.id);playRadio(S.fav[(i-1+S.fav.length)%S.fav.length])}}
+window.nextTrack=nextTrack;window.prevTrack=prevTrack;
+
+/* rádio: Radio Browser (diretório aberto e gratuito) */
+const RB=['de1','de2','fi1','nl1'].map(s=>`https://${s}.api.radio-browser.info`);
+const RTAGS=[['Mais ouvidas BR',{}],['Rio Grande do Sul',{state:'Rio Grande do Sul',limit:'150'}],['Pop',{tag:'pop'}],['Rock',{tag:'rock'}],['Sertanejo',{tag:'sertanejo'}],['Gospel',{tag:'gospel'}],['Eletrônica',{tag:'electronic'}],['Notícias',{tag:'news'}],['Samba/Pagode',{tag:'samba'}],['Flashback',{tag:'80s'}]];
+async function rbFetch(q){
+  const p=new URLSearchParams(Object.assign({countrycode:'BR',hidebroken:'true',order:'clickcount',reverse:'true',limit:'60'},q));
+  for(const s of RB){try{const r=await fetch(s+'/json/stations/search?'+p,{signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(r.ok)return await r.json()}catch(e){}}
+  throw new Error('offline');
+}
+let rres=[];
+async function radioSearch(q){
+  $('rmsg').textContent='Buscando rádios…';$('rlist').innerHTML='';
+  try{const r=await rbFetch(Object.fromEntries(Object.entries(q).filter(([k,v])=>v)));
+    rres=r.filter(x=>/^https:/i.test(x.url_resolved||'')).map(x=>({id:x.stationuuid,name:x.name.trim(),url:x.url_resolved,logo:/^https:/.test(x.favicon)?x.favicon:'',tags:(x.tags||'').split(',').slice(0,3).join(' · '),city:x.state||''}));
+    const seen=new Set();rres=rres.filter(x=>{const k=x.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,40);
+    $('rmsg').textContent=rres.length?rres.length+' rádios encontradas · ★ para salvar como preferida':'Nenhuma rádio encontrada com esse nome.';
+    $('rlist').innerHTML=rres.map((x,i)=>rRow(x,'r',i)).join('');
+  }catch(e){$('rmsg').textContent='Sem internet ou diretório fora do ar. Tente de novo em instantes.'}
+}
+window.radioSearch=radioSearch;
+const STAR='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.4 4.7 1.7 7.2L12 17.8 5.7 21.5l1.7-7.2L2 9.6 9 9z"/></svg>';
+function rRow(x,src,i){const fav=S.fav.some(f=>f.id===x.id),on=radioCur&&radioCur.id===x.id&&!au.paused;
+  return `<div class="row"><div class="logo">${x.logo?`<img src="${esc(x.logo)}" alt="" onerror="this.remove()" loading="lazy">`:''}${esc(x.name.slice(0,2).toUpperCase())}</div>
+  <div class="tx" onclick="pickRadio('${src}',${i})"><b>${esc(x.name)}</b><span>${esc([x.city,x.tags].filter(Boolean).join(' · ')||'ao vivo')}</span></div>
+  <button class="star ${fav?'on':''}" onclick="favRadio('${src}',${i})" aria-label="Preferida">${STAR}</button>
+  <button class="pb ${on?'p':''}" onclick="pickRadio('${src}',${i})" aria-label="Tocar">${on?IPa:IP}</button></div>`}
+function renderFav(){$('rfav').innerHTML=S.fav.length?`<div class="mut small" style="margin-top:12px">MINHAS PREFERIDAS</div>`+S.fav.map((x,i)=>rRow(x,'f',i)).join(''):'';if(rres.length)$('rlist').innerHTML=rres.map((x,i)=>rRow(x,'r',i)).join('')}
+window.pickRadio=(src,i)=>{const x=(src==='f'?S.fav:rres)[i];if(radioCur&&radioCur.id===x.id&&mode==='radio'&&!au.paused){au.pause()}else playRadio(x);renderFav()};
+window.favRadio=(src,i)=>{const x=(src==='f'?S.fav:rres)[i];const j=S.fav.findIndex(f=>f.id===x.id);if(j>=0)S.fav.splice(j,1);else{S.fav.unshift(x);toast('Salva como preferida')}save();renderFav();renderHome()};
+function playRadio(x){mode='radio';radioCur=x;au.src=x.url;au.play().catch(()=>toast('Não tocou. Tente outra rádio.'));setMeta(x.name,'Rádio ao vivo');S.last={type:'radio',id:x.id};save();updPbar();renderHome()}
+function openRadio(){$('shRadio').classList.add('on');$('rtags').innerHTML=RTAGS.map((t,i)=>`<button class="tab" onclick="radioTag(${i},this)">${t[0]}</button>`).join('');renderFav();if(!rres.length)radioSearch({})}
+window.openRadio=openRadio;
+window.radioTag=(i,b)=>{document.querySelectorAll('#rtags .tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');radioSearch(Object.assign({},RTAGS[i][1]))};
+function quickRadio(){if(mode==='radio'&&!au.paused){au.pause();return}if(S.fav[0])playRadio(radioCur&&S.fav.some(f=>f.id===radioCur.id)?radioCur:S.fav[0]);else openRadio()}
+window.quickRadio=quickRadio;
+
+/* músicas: arquivos do celular guardados no próprio app (IndexedDB) */
+let db;
+function idb(){return new Promise((ok,no)=>{if(db)return ok(db);const r=indexedDB.open('ritmo',1);r.onupgradeneeded=()=>r.result.createObjectStore('tracks',{keyPath:'id'});r.onsuccess=()=>{db=r.result;ok(db)};r.onerror=()=>no(r.error)})}
+async function loadTracks(){try{const d=await idb();const all=await new Promise(ok=>{const q=d.transaction('tracks').objectStore('tracks').getAll();q.onsuccess=()=>ok(q.result)});tracks=all.sort((a,b)=>a.o-b.o).map(t=>({id:t.id,name:t.name}));renderHome()}catch(e){}}
+async function addTracks(inp){
+  const fs=[...inp.files];if(!fs.length)return;toast('Salvando '+fs.length+' música(s)…');
+  try{const d=await idb();const tx=d.transaction('tracks','readwrite');const st=tx.objectStore('tracks');let o=Date.now();
+    for(const f of fs){const id='t'+(o++)+Math.random().toString(36).slice(2,6);st.put({id,name:f.name.replace(/\.[^.]+$/,''),blob:f,o});tracks.push({id,name:f.name.replace(/\.[^.]+$/,'')})}
+    tx.oncomplete=()=>{toast('Músicas salvas no app');renderMusic();renderHome()};
+  }catch(e){toast('Não deu para salvar. Pouco espaço?')}
+  inp.value='';
+}
+window.addTracks=addTracks;
+function getBlob(id){return idb().then(d=>new Promise(ok=>{const q=d.transaction('tracks').objectStore('tracks').get(id);q.onsuccess=()=>ok(q.result&&q.result.blob)}))}
+async function delTrack(i){const t=tracks[i];const d=await idb();d.transaction('tracks','readwrite').objectStore('tracks').delete(t.id);tracks.splice(i,1);order=[];renderMusic();renderHome()}
+window.delTrack=delTrack;
+function mkOrder(start){order=tracks.map((_,i)=>i);if(shuffleOn){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}if(start!=null){order.splice(order.indexOf(start),1);order.unshift(start)}}}
+let lastUrl;
+async function playIdx(q){qIdx=q;const t=tracks[order[q]];if(!t)return;const b=await getBlob(t.id);if(!b){toast('Música não encontrada');return}
+  if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(b);mode='music';au.src=lastUrl;au.play().catch(()=>{});setMeta(t.name,'Minha playlist');updPbar();renderMusic()}
+function playMusic(i){if(!tracks.length){toast('Adicione músicas primeiro');return}mkOrder(shuffleOn?i:null);playIdx(shuffleOn?0:i)}
+window.playMusic=playMusic;
+function quickMusic(){if(mode==='music'&&!au.paused){au.pause();return}if(mode==='music'&&au.src){au.play();return}if(tracks.length)playMusic(shuffleOn?Math.floor(Math.random()*tracks.length):0);else openMusic()}
+window.quickMusic=quickMusic;
+function renderMusic(){$('shufB').textContent=shuffleOn?'Aleatório: ligado':'Aleatório: desligado';
+  const curId=mode==='music'&&tracks[order[qIdx]]?tracks[order[qIdx]].id:null;
+  $('mlist').innerHTML=tracks.length?tracks.map((t,i)=>`<div class="row"><div class="logo" style="color:var(--mus)">${i+1}</div><div class="tx" onclick="playMusic(${i})"><b style="${t.id===curId?'color:var(--mus)':''}">${esc(t.name)}</b><span>${t.id===curId?(au.paused?'pausada':'tocando agora'):'toque para tocar'}</span></div><button class="star" onclick="delTrack(${i})" aria-label="Remover">✕</button></div>`).join(''):'<div class="mut small" style="padding:16px 0">Nenhuma música ainda. Toque em “Adicionar” e escolha MP3s do seu celular: elas ficam salvas aqui e tocam sem internet.</div>'}
+function togShuffle(){shuffleOn=!shuffleOn;renderMusic();toast(shuffleOn?'Aleatório ligado':'Aleatório desligado')}
+function openMusic(){$('shMusic').classList.add('on');renderMusic()}
+window.openMusic=openMusic;
+
+/* ======================= EXERCÍCIOS ======================= */
+const EX={
+ polichinelo:['Polichinelo','Salte abrindo pernas e braços, volte fechando. Ritmo leve no aquecimento.','jump'],
+ quadril:['Rotação de quadril','Mãos na cintura, faça círculos amplos com o quadril. Troque o sentido na metade.','stand'],
+ pernaFT:['Balanço de perna frente e trás','Apoie a mão numa parede e balance a perna solta para frente e para trás. Troque na metade.','leg'],
+ pernaLat:['Balanço lateral de perna','De frente para a parede, balance a perna de um lado para o outro. Troque na metade.','leg'],
+ afundoRot:['Afundo com rotação','Dê um passo à frente, desça o joelho de trás e gire o tronco para o lado da perna da frente.','lunge'],
+ joelhoAlto:['Elevação de joelhos','Corrida no lugar subindo os joelhos até a altura do quadril.','run'],
+ calcanhar:['Calcanhar no glúteo','Corrida no lugar levando o calcanhar em direção ao glúteo.','run'],
+ tornozelo:['Círculos de tornozelo','Ponta do pé no chão, gire o tornozelo. Troque o pé na metade.','stand'],
+ quadriceps:['Alongamento de quadríceps','Em pé, segure o pé atrás e leve o calcanhar ao glúteo. Joelhos juntos. Troque na metade.','stand'],
+ posterior:['Posterior da coxa','Perna esticada à frente no calcanhar, incline o tronco com coluna reta. Troque na metade.','fold'],
+ panturrilha:['Panturrilha na parede','Mãos na parede, uma perna atrás esticada e calcanhar no chão. Troque na metade.','lunge'],
+ flexor:['Flexor do quadril','Ajoelhe um joelho, leve o quadril à frente até sentir a frente da coxa. Troque na metade.','lunge'],
+ gluteo4:['Glúteo (figura 4)','Deitado, cruze o tornozelo sobre o joelho oposto e puxe a perna de baixo. Troque na metade.','floor'],
+ borboleta:['Borboleta','Sentado, sola dos pés juntas, deixe os joelhos caírem para os lados.','floor'],
+ crianca:['Postura da criança','Sentado nos calcanhares, estique os braços à frente e solte a lombar.','floor'],
+ torcao:['Torção deitado','Deitado, leve os dois joelhos para um lado e o olhar para o outro. Troque na metade.','floor'],
+ agach:['Agachamento','Pés na largura do quadril, desça como se fosse sentar, joelhos alinhados com os pés.','squat'],
+ escalador:['Escalador','Posição de prancha alta, traga os joelhos ao peito alternando rápido.','plank'],
+ burpee:['Burpee sem salto','Agache, apoie as mãos, leve os pés para trás, volte e fique em pé.','squat'],
+ patinador:['Salto do patinador','Salte de um lado para o outro como um patinador, cruzando a perna de trás.','jump'],
+ socos:['Socos rápidos','Base firme, abdômen contraído, soque o ar alternando os braços bem rápido.','stand'],
+ prancha:['Prancha','Antebraços no chão, corpo em linha reta, abdômen e glúteos contraídos.','plank'],
+ crunch:['Abdominal crunch','Deitado, joelhos dobrados, suba os ombros do chão contraindo o abdômen.','floor'],
+ bicicleta:['Abdominal bicicleta','Deitado, leve o cotovelo ao joelho oposto, pedalando no ar.','floor'],
+ elevPernas:['Elevação de pernas','Deitado, mãos sob o quadril, suba e desça as pernas esticadas sem tocar o chão.','floor'],
+ pranchaLat:['Prancha lateral','Apoie um antebraço, corpo de lado em linha reta. Troque o lado na metade.','plank'],
+ deadbug:['Dead bug','Deitado, braços para cima e joelhos a 90°. Estique braço e perna opostos devagar.','floor'],
+ superman:['Superman','De bruços, suba braços e pernas do chão e segure 2 segundos, repetindo.','floor'],
+ russo:['Giro russo','Sentado, pés suspensos, gire o tronco de um lado para o outro.','floor'],
+ ponte:['Ponte de glúteo','Deitado, joelhos dobrados, suba o quadril contraindo os glúteos.','floor'],
+ afundo:['Afundo alternado','Passo à frente, desça até os dois joelhos formarem 90°, volte e troque.','lunge'],
+ elevPant:['Elevação de panturrilha','Em pé, suba na ponta dos pés devagar e desça controlando.','stand'],
+ bulgaro:['Agachamento búlgaro','Pé de trás apoiado numa cadeira, desça com a perna da frente. Troque na metade.','lunge'],
+ stepup:['Subida no degrau','Suba num degrau ou cadeira firme com uma perna e desça. Alterne.','lunge'],
+ umaPerna:['Equilíbrio em uma perna','Fique numa perna só, joelho levemente dobrado. Troque na metade.','stand'],
+ corrida:['Corrida no lugar','Corra no lugar em ritmo moderado, braços ativos.','run'],
+ descanso:['Descanso','Respire fundo e solte o corpo.','rest']
+};
+const FIG={
+ stand:'<circle cx="32" cy="10" r="6"/><path d="M32 17v22M22 26h20M32 39l-7 18M32 39l7 18"/>',
+ jump:'<circle cx="32" cy="9" r="6"/><path d="M32 16v20M18 12l14 10 14-10M32 36l-12 18M32 36l12 18"/>',
+ leg:'<circle cx="28" cy="9" r="6"/><path d="M28 16v22M20 25h18M28 38l-4 19M28 38l18 8"/>',
+ lunge:'<circle cx="30" cy="9" r="6"/><path d="M30 16v20M22 24h16M30 36l12 6v14M30 36l-12 10-2 10"/>',
+ run:'<circle cx="36" cy="9" r="6"/><path d="M34 16l-4 18M20 22l12-2 8 8M30 34l10 8-4 12M30 34l-12 6"/>',
+ fold:'<circle cx="18" cy="26" r="6"/><path d="M23 30l16-8M39 22v34M39 22l-2 0M28 30l-6 16"/>',
+ floor:'<circle cx="10" cy="46" r="6"/><path d="M16 46h24M40 46l8-14 8 14M24 46l-4-10"/>',
+ squat:'<circle cx="32" cy="10" r="6"/><path d="M32 17v16M20 24h24M32 33l-12 6 4 16M32 33l12 6-4 16"/>',
+ plank:'<circle cx="10" cy="32" r="6"/><path d="M15 35l40 10M22 37v12M14 49h10"/>',
+ rest:'<circle cx="32" cy="32" r="20"/><path d="M24 36c4 4 12 4 16 0M24 26h4M36 26h4"/>'
+};
+const W=(id,s)=>({id,s});
+const rep=(arr,n,rest)=>{const o=[];for(let i=0;i<n;i++){arr.forEach(x=>{o.push(x);if(rest)o.push(W('descanso',rest))});}if(rest)o.pop();return o};
+const WORK={
+ pre:{t:'Aquecimento pré-corrida',c:'Alongamento',lvl:'Fácil',col:'#c6ff4a',fig:'run',l:[W('polichinelo',30),W('quadril',30),W('pernaFT',40),W('pernaLat',40),W('afundoRot',40),W('joelhoAlto',30),W('calcanhar',30),W('tornozelo',20)],d:'Alongamento dinâmico para soltar quadril, joelhos e tornozelos antes de correr.'},
+ pos:{t:'Resfriamento pós-corrida',c:'Alongamento',lvl:'Fácil',col:'#5aa8ff',fig:'fold',l:[W('quadriceps',60),W('posterior',60),W('panturrilha',60),W('flexor',60),W('gluteo4',60),W('borboleta',40),W('crianca',40),W('torcao',60)],d:'Alongamento estático que reduz dor muscular no dia seguinte.'},
+ total:{t:'Alongamento corpo inteiro',c:'Alongamento',lvl:'Fácil',col:'#3fd6c4',fig:'stand',l:[W('quadril',30),W('tornozelo',20),W('quadriceps',60),W('posterior',60),W('flexor',60),W('borboleta',40),W('crianca',40),W('torcao',60),W('gluteo4',60)],d:'Para os dias de descanso e para quem trabalha sentado.'},
+ hiit:{t:'Queima de gordura HIIT 15 min',c:'Emagrecer',lvl:'Moderado',col:'#ff7a3c',fig:'jump',l:rep([W('polichinelo',40),W('agach',40),W('escalador',40),W('joelhoAlto',40),W('burpee',40),W('patinador',40)],2,20),d:'40 s de esforço e 20 s de pausa. Muito gasto calórico em pouco tempo.'},
+ cardio:{t:'Cardio leve em casa 20 min',c:'Emagrecer',lvl:'Fácil',col:'#ffb43c',fig:'run',l:rep([W('corrida',60),W('polichinelo',45),W('socos',45),W('agach',45),W('joelhoAlto',45)],3,15),d:'Sem impacto alto, ótimo para dias de chuva.'},
+ z2:{t:'Corrida Zona 2 · 30 min',c:'Emagrecer',lvl:'Moderado',col:'#ff5a5a',fig:'run',run:'z2',l:[],d:'Corra num ritmo em que você ainda consegue conversar. É a zona que mais usa gordura como combustível. Abre o GO com o GPS.'},
+ barriga:{t:'Hora do abdominal',c:'Barriga',lvl:'Moderado',col:'#c6ff4a',fig:'plank',l:rep([W('prancha',30),W('crunch',40),W('bicicleta',40),W('elevPernas',30),W('pranchaLat',40),W('deadbug',40),W('russo',40),W('superman',30)],2,15),d:'Core forte melhora a postura na corrida. Combine com alimentação e cardio para perder barriga.'},
+ barriga7:{t:'Abdômen rápido 7 min',c:'Barriga',lvl:'Fácil',col:'#9be21f',fig:'floor',l:[W('crunch',45),W('descanso',15),W('bicicleta',45),W('descanso',15),W('prancha',40),W('descanso',15),W('elevPernas',40),W('descanso',15),W('escalador',40),W('descanso',15),W('deadbug',45)],d:'Para fazer todos os dias logo depois da corrida.'},
+ forca:{t:'Força para quem corre',c:'Força',lvl:'Moderado',col:'#5aa8ff',fig:'squat',l:rep([W('agach',45),W('afundo',45),W('ponte',45),W('elevPant',45),W('bulgaro',60),W('stepup',45),W('umaPerna',40),W('prancha',40)],2,20),d:'Pernas e glúteos fortes previnem lesão no joelho e deixam a passada mais eficiente.'},
+ pernas:{t:'Membros inferiores 12 min',c:'Força',lvl:'Fácil',col:'#3fd6c4',fig:'lunge',l:rep([W('agach',40),W('ponte',40),W('afundo',40),W('elevPant',40)],3,15),d:'Base para iniciantes, sem equipamento.'}
+};
+const CATS=['Corrida','Alongamento','Emagrecer','Barriga','Força','Desafio 30 dias'];
+let pcat='Corrida';
+function workTime(l){return l.reduce((a,b)=>a+b.s,0)}
+function kcalWork(l,met){return Math.round((met||6)*S.profile.w*workTime(l)/3600)}
+function art(w){return `<div class="art" style="background:${w.col}22"><svg viewBox="0 0 64 64" fill="none" stroke="${w.col}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${FIG[w.fig]}</svg></div>`}
+function renderPlano(){
+  $('ptabs').innerHTML=CATS.map(c=>`<button class="tab ${c===pcat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+  let h='';
+  if(pcat==='Corrida'){
+    const i=Math.min(S.plan5k,plan5k.length-1),s=plan5k[i];
+    h+=`<div class="hero"><div class="mut small" style="color:#c9e79a">PLANO · 8 SEMANAS</div><div class="big">Meus primeiros 5K</div>
+    <div class="small" style="margin:6px 0 12px;color:#dfe9d3">${S.plan5k>=plan5k.length?'Concluído! Parabéns.':`Próxima: semana ${s.w}, sessão ${s.s}: ${s.desc}`}</div>
+    <div class="bar"><i style="width:${Math.min(100,S.plan5k/plan5k.length*100)}%"></i></div>
+    <div class="top" style="margin-top:12px"><span class="small">${Math.min(S.plan5k,plan5k.length)}/${plan5k.length} sessões</span><button class="btn" onclick="goMode('p5k')">Iniciar no GO</button></div></div>`;
+    h+=wkCard('z2')+wkCard('pre')+wkCard('pos');
+    h+=`<div class="card" style="margin-top:12px"><h3>Todas as sessões do plano</h3>${plan5k.map((p,j)=>`<div class="row"><div class="logo" style="color:${j<S.plan5k?'var(--acc)':'var(--mut)'}">${j<S.plan5k?'✓':p.w+'.'+p.s}</div><div class="tx"><b>Semana ${p.w} · sessão ${p.s}</b><span>${p.desc} · ${Math.round(p.total/60)} min</span></div></div>`).join('')}
+    <button class="btn g w" style="margin-top:10px" onclick="if(S.plan5k>0){S.plan5k--;save();renderPlano()}">Voltar uma sessão</button></div>`;
+  }else if(pcat==='Desafio 30 dias'){
+    const d=S.ch30;
+    h+=`<div class="hero" style="background:linear-gradient(135deg,#3d2412,#1a0f08)"><div class="mut small" style="color:#ffc59a">DESAFIO</div><div class="big">Perca barriga em 30 dias</div>
+    <div class="small" style="margin:6px 0 12px;color:#f0dccd">Abdômen + cardio que fica um pouco mais difícil a cada dia. A cada 4 dias, descanso ativo com alongamento.</div>
+    <div class="bar"><i style="width:${d/30*100}%;background:var(--rad)"></i></div><div class="small" style="margin-top:8px">${d}/30 dias concluídos</div></div>`;
+    h+=`<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px">${Array.from({length:30},(_,j)=>`<button onclick="${j<=d?`startCh(${j})`:`toast('Complete o dia ${d+1} primeiro')`}" style="aspect-ratio:1;border-radius:14px;background:${j<d?'var(--rad)':j===d?'var(--acc)':'var(--card)'};color:${j<=d?'#10160b':'var(--mut)'};font:700 18px 'Barlow Condensed'">${(j+1)%4===0?'☾':j+1}</button>`).join('')}</div>
+    <div class="mut small" style="margin-top:10px">☾ = descanso ativo (alongamento). Toque no dia em verde para começar.</div>`;
+  }else{
+    Object.keys(WORK).filter(k=>WORK[k].c===pcat).forEach(k=>h+=wkCard(k));
+  }
+  $('plist').innerHTML=h;
+}
+function wkCard(k){const w=WORK[k];const mins=w.run?30:Math.round(workTime(w.l)/60);
+  return `<button class="wk" onclick="openWork('${k}')">${art(w)}<div style="flex:1"><h3>${w.t}</h3><div class="meta">${mins} min · ${w.lvl}${w.l.length?' · '+w.l.filter(x=>x.id!=='descanso').length+' exercícios':''}</div><span class="chip">${w.c}</span></div></button>`}
+window.setCat=c=>{pcat=c;renderPlano()};
+function chList(d){const f=1+d*0.035;const base=[W('polichinelo',30),W('crunch',30),W('bicicleta',30),W('prancha',25),W('escalador',30),W('elevPernas',25),W('russo',30),W('pranchaLat',30)];
+  return rep(base.map(x=>W(x.id,Math.round(x.s*f))),d<10?2:3,15)}
+window.startCh=d=>{if((d+1)%4===0){runWork({t:'Dia '+(d+1)+' · descanso ativo',l:WORK.total.l,ch:d,met:2.5});return}runWork({t:'Desafio · dia '+(d+1),l:chList(d),ch:d,met:7})};
+function openWork(k){const w=WORK[k];
+  if(w.run){goMode('z2');return}
+  $('woBd').innerHTML=`<div class="sh-top"><h2 style="margin:0">${w.t}</h2><button class="ib" onclick="closeSh('shWo')">✕</button></div>
+  <div class="mut">${w.d}</div>
+  <div class="stats" style="margin-top:12px"><div class="st"><b>${Math.round(workTime(w.l)/60)}</b><span>minutos</span></div><div class="st"><b>${w.l.filter(x=>x.id!=='descanso').length}</b><span>exercícios</span></div><div class="st"><b>~${kcalWork(w.l,w.c==='Alongamento'?2.5:w.c==='Força'?5:7)}</b><span>kcal</span></div></div>
+  <div style="margin-top:10px">${w.l.filter(x=>x.id!=='descanso').filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).map(x=>`<div class="row"><div class="logo" style="color:${w.col}"><svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${FIG[EX[x.id][2]]}</svg></div><div class="tx"><b>${EX[x.id][0]}</b><span style="white-space:normal">${EX[x.id][1]}</span></div><span class="num mut">${x.s}s</span></div>`).join('')}</div>
+  <button class="btn w" style="margin-top:14px" onclick="closeSh('shWo');runWork({t:WORK['${k}'].t,l:WORK['${k}'].l,k:'${k}',met:${w.c==='Alongamento'?2.5:w.c==='Força'?5:7}})">Começar treino</button>`;
+  $('shWo').classList.add('on');
+}
+window.openWork=openWork;
+
+/* player de treino */
+let WP=null;
+function runWork(o){WP={o,i:0,left:o.l[0].s,paused:false,start:Date.now()};$('wp').classList.add('on');beep(660);wpShow(true);clearInterval(WP.tm);WP.tm=setInterval(wpTick,1000);reqWake()}
+window.runWork=runWork;
+function wpShow(talk){const l=WP.o.l,x=l[WP.i],e=EX[x.id],rest=x.id==='descanso';
+  $('wpc').classList.toggle('rest',rest);$('wpLab').textContent=rest?'DESCANSO':'AGORA';$('wpName').textContent=e[0];$('wpDesc').textContent=e[1];
+  $('wpFig').innerHTML=`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="color:${rest?'var(--blu)':'var(--acc)'}">${FIG[e[2]]}</svg>`;
+  $('wpProg').textContent=`${WP.i+1}/${l.length} · ${WP.o.t}`;const nx=l[WP.i+1];$('wpNext').textContent=nx?'Próximo: '+EX[nx.id][0]+' · '+nx.s+'s':'Último!';
+  wpRing();if(talk)say(rest?(nx?'Descanse. Próximo: '+EX[nx.id][0]:'Descanse'):e[0]+', '+x.s+' segundos')}
+function wpRing(){const x=WP.o.l[WP.i];$('wpT').textContent=WP.left;$('wpRing').style.strokeDashoffset=276.5*(1-WP.left/x.s)}
+function wpTick(){if(!WP||WP.paused)return;WP.left--;if(WP.left<=3&&WP.left>0)beep(880);if(WP.left===Math.floor(WP.o.l[WP.i].s/2)&&/Troque/.test(EX[WP.o.l[WP.i].id][1]))say('Troque o lado');
+  if(WP.left<=0){beep(1200,.25);wpStep(1);return}wpRing()}
+function wpStep(d){if(!WP)return;WP.i+=d;if(WP.i<0)WP.i=0;if(WP.i>=WP.o.l.length){wpDone();return}WP.left=WP.o.l[WP.i].s;wpShow(true)}
+window.wpStep=wpStep;
+window.wpPause=()=>{WP.paused=!WP.paused;$('wpPB').textContent=WP.paused?'Seguir':'Pausar'};
+function wpDone(){clearInterval(WP.tm);const secs=Math.round((Date.now()-WP.start)/1000),kc=Math.round(WP.o.met*S.profile.w*secs/3600);
+  S.wo.push({t:Date.now(),name:WP.o.t,sec:secs,kcal:kc});if(WP.o.ch!=null&&WP.o.ch===S.ch30)S.ch30=Math.min(30,S.ch30+1);save();
+  say('Treino concluído. Mandou bem!');$('wp').classList.remove('on');WP=null;relWake();renderPlano();
+  $('woBd').innerHTML=`<div style="text-align:center;padding:10px 0"><h1 style="color:var(--acc)">Treino concluído!</h1><div class="stats" style="margin-top:16px"><div class="st"><b>${ms(secs)}</b><span>tempo</span></div><div class="st"><b>${kc}</b><span>kcal</span></div><div class="st"><b>${S.wo.filter(w=>dkey(w.t)===today()).length}</b><span>treinos hoje</span></div></div><button class="btn w" style="margin-top:16px" onclick="closeSh('shWo')">Fechar</button></div>`;$('shWo').classList.add('on')}
+window.quitWork=()=>{if(!WP)return;$('woBd').innerHTML=`<h2 style="margin-top:0">Sair do treino?</h2><div class="f2"><button class="btn g" onclick="closeSh('shWo')">Continuar</button><button class="btn r" onclick="clearInterval(WP.tm);WP=null;$('wp').classList.remove('on');closeSh('shWo');relWake()">Sair</button></div>`;$('shWo').classList.add('on')};
+
+/* ======================= PLANO 5K ======================= */
+const plan5k=[];
+[[1,[[60,90,8]]],[2,[[90,120,6]]],[3,[[120,90,6]]],[4,[[180,90,5]]],[5,[[300,120,3]]],[6,[[480,120,2]]],[7,[[1200,0,1]]],[8,[[1800,0,1]]]].forEach(([w,[[r,k,n]]])=>{
+  for(let s=1;s<=3;s++){const seg=[{t:'walk',s:300,n:'Aquecimento caminhando'}];for(let i=0;i<n;i++){seg.push({t:'run',s:r,n:`Corrida ${i+1}/${n}`});if(k&&i<n-1)seg.push({t:'walk',s:k,n:'Caminhada de recuperação'})}seg.push({t:'walk',s:300,n:'Desaquecimento'});
+    const fm=x=>x>=60?String(x/60).replace('.',',')+' min':x+'s';const desc=k?`${n}× (${fm(r)} correndo + ${fm(k)} andando)`:`${r/60} min correndo sem parar`;
+    plan5k.push({w,s,seg,desc,total:seg.reduce((a,b)=>a+b.s,0)})}});
+const Z2=[{t:'walk',s:300,n:'Aquecimento'},{t:'z2',s:1800,n:'Zona 2 · ritmo de conversa'},{t:'walk',s:300,n:'Desaquecimento'}];
+
+/* ======================= GO · GPS ======================= */
+let map,me,lines=[],run=null,watch=null,gmode='free',lastFix=null,wake=null;
+function initMap(){
+  renderGoCtr();
+  if(!window.L){$('map').innerHTML='<div class="mut small" style="padding:20px">Mapa indisponível sem internet. O GPS continua medindo distância e ritmo.</div>';startWatch();return}
+  if(!map){map=L.map('map',{zoomControl:false,attributionControl:true}).setView([-30.03,-51.22],15);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+    me=L.circleMarker([-30.03,-51.22],{radius:8,color:'#10160b',weight:3,fillColor:'#c6ff4a',fillOpacity:1}).addTo(map)}
+  setTimeout(()=>map.invalidateSize(),60);startWatch();
+}
+function startWatch(){
+  if(watch!=null)return;if(!navigator.geolocation){gpsState(0,'Sem GPS neste aparelho');return}
+  watch=navigator.geolocation.watchPosition(onFix,e=>gpsState(0,e.code===1?'Permita a localização':'Sem sinal de GPS'),{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+}
+function gpsState(q,t){const g=$('gps');g.className='gps '+(q===2?'ok':q===1?'mid':'');g.querySelector('span').textContent=t}
+const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function onFix(p){
+  const c=p.coords,pt=[c.latitude,c.longitude],acc=c.accuracy,t=p.timestamp||Date.now();
+  gpsState(acc<=20?2:acc<=40?1:0,`GPS ${acc<=20?'ótimo':acc<=40?'bom':'fraco'} · ±${Math.round(acc)} m`);
+  if(map){me.setLatLng(pt);if(!run||!run.started)map.setView(pt,Math.max(map.getZoom(),16));else map.panTo(pt,{animate:true})}
+  lastFix={pt,t,acc};
+  if(!run||!run.started||run.manual||acc>40)return;
+  const seg=run.track[run.track.length-1];const prev=run.prev;
+  if(!prev){run.prev={pt,t};seg.push(pt);return}
+  const d=hav(prev.pt,pt),dt=(t-prev.t)/1000;if(dt<=0)return;const v=d/dt;
+  if(v>11)return; // salto impossível: ignora
+  run.vs.push([t,v]);run.vs=run.vs.filter(x=>t-x[0]<12000);
+  const vm=run.vs.reduce((a,b)=>a+b[1],0)/run.vs.length;
+  if(S.profile.autopause){
+    if(!run.auto&&run.vs.length>=3&&vm<0.55&&t-run.vs[0][0]>7000){run.auto=true;pauseClock();say('Pausa automática');renderGoCtr()}
+    else if(run.auto&&v>1.3){run.auto=false;resumeClock();say('Retomando');renderGoCtr();run.track.push([pt]);if(map)lines.push(L.polyline([pt],{color:'#c6ff4a',weight:5}).addTo(map));run.prev={pt,t};run.vs=[];return}
+  }
+  if(run.auto){run.prev={pt,t};return}
+  if(d<Math.max(2,acc*.25))return; // ruído parado
+  run.dist+=d;run.prev={pt,t};seg.push(pt);run.pts.push([t,run.dist]);
+  if(lines.length)lines[lines.length-1].addLatLng(pt);
+  const k=Math.floor(run.dist/1000);if(k>run.splits.length){const el=elapsed();const sp=el-run.splits.reduce((a,b)=>a+b,0);run.splits.push(sp);
+    say(`${k} ${k>1?'quilômetros':'quilômetro'}. Tempo ${falaTempo(el)}. Ritmo do último quilômetro ${falaTempo(sp)}.`)}
+}
+const elapsed=()=>run?(run.acc+(run.started&&!run.manual&&!run.auto&&run.seg0?(Date.now()-run.seg0):0))/1000:0;
+function pauseClock(){if(run.seg0){run.acc+=Date.now()-run.seg0;run.seg0=null}}
+function resumeClock(){run.seg0=Date.now()}
+function curPace(){if(!run||run.pts.length<2)return'--:--';const now=run.pts[run.pts.length-1];let i=run.pts.length-1;while(i>0&&now[0]-run.pts[i][0]<30000)i--;const a=run.pts[i];const d=now[1]-a[1],s=(now[0]-a[0])/1000;return d>15?ms(s/(d/1000)):'--:--'}
+function segList(){return gmode==='p5k'?plan5k[Math.min(S.plan5k,plan5k.length-1)].seg:gmode==='z2'?Z2:null}
+function tick(){
+  if(!run)return;const el=elapsed();$('gTime').textContent=hms(el);$('gDist').textContent=km(run.dist);
+  $('gPace').textContent=run.auto||run.manual?'pausa':curPace();$('gKcal').textContent=Math.round(S.profile.w*run.dist/1000*1.036);
+  if(S.profile.autopause&&!run.auto&&!run.manual&&run.prev&&el>20&&Date.now()-run.prev.t>15000){run.auto=true;pauseClock();say('Pausa automática');renderGoCtr()}
+  const sl=segList();if(sl){let acc=0,i=0;for(;i<sl.length;i++){if(el<acc+sl[i].s)break;acc+=sl[i].s}
+    $('gSeg').classList.add('on');
+    if(i>=sl.length){$('gSegT').textContent='Concluído';$('gSegR').textContent='✓';$('gSegN').textContent='Treino completo';if(!run.doneSaid){run.doneSaid=true;say('Treino do plano concluído! Pode finalizar ou continuar correndo.')}}
+    else{const s=sl[i];$('gSegN').textContent=s.n;$('gSegT').textContent=s.t==='run'?'Corra':s.t==='z2'?'Zona 2':'Caminhe';$('gSegT').style.color=s.t==='walk'?'var(--blu)':'var(--acc)';$('gSegR').textContent=ms(acc+s.s-el);
+      if(run.segI!==i){if(run.segI!=null){beep(1000,.3);say(s.t==='run'?'Corra! '+(s.s>=60?Math.round(s.s/60)+' minutos':s.s+' segundos'):s.t==='z2'?'Zona 2. Ritmo de conversa por '+Math.round(s.s/60)+' minutos':'Caminhe. '+s.n)}run.segI=i}
+      const r=acc+s.s-el;if(r<=3.2&&r>0.2)beep(700,.08)}}
+  else $('gSeg').classList.remove('on');
+}
+setInterval(tick,1000);
+function renderGoCtr(){
+  const m=$('gModes'),c=$('gCtr');
+  if(!run||!run.started){
+    const p=plan5k[Math.min(S.plan5k,plan5k.length-1)];
+    m.style.display='flex';m.innerHTML=[['free','Corrida livre'],['p5k',`Plano 5K · S${p.w}.${p.s}`],['z2','Zona 2 · 30 min']].map(([k,t])=>`<button class="tab ${gmode===k?'on':''}" onclick="goMode('${k}',1)">${t}</button>`).join('');
+    c.innerHTML=`<button class="bigb" onclick="startRun()">Começar</button>`;
+  }else{m.style.display='none';
+    c.innerHTML=run.manual?`<button class="bigb s" onclick="stopRun()">Finalizar</button><button class="bigb" onclick="togRun()">Seguir</button><button class="bigb s" onclick="openCam()">Vídeo</button>`
+      :`<button class="bigb s" onclick="openCam()">Vídeo</button><button class="bigb r" onclick="togRun()">${run.auto?'Auto<br>pausa':'Pausar'}</button><button class="bigb s" onclick="lapSay()">Status</button>`}
+}
+window.goMode=(k,stay)=>{if(run&&run.started){toast('Termine a corrida atual primeiro');return}gmode=k;if(!stay)show('go');renderGoCtr();
+  const sl=segList();if(sl){$('gSeg').classList.add('on');$('gSegN').textContent=k==='p5k'?'Plano 5K':'Zona 2';$('gSegT').textContent=sl[0].n;$('gSegR').textContent=Math.round(sl.reduce((a,b)=>a+b.s,0)/60)+' min'}else $('gSeg').classList.remove('on')};
+function startFromHome(){show('go');goMode(S.plan5k<plan5k.length?'p5k':'free',1)}
+window.startFromHome=startFromHome;
+async function startRun(){
+  if(!lastFix)toast('Aguardando GPS… vou começar e medir assim que tiver sinal');
+  const cd=$('cd');cd.classList.add('on');for(const n of [3,2,1]){cd.textContent=n;beep(n===1?1200:800,.15);await new Promise(r=>setTimeout(r,900))}cd.classList.remove('on');
+  run={started:true,t:Date.now(),acc:0,seg0:Date.now(),dist:0,track:[[]],pts:[],vs:[],splits:[],hrs:[],prev:null,auto:false,manual:false,segI:null,mode:gmode};
+  if(lastFix&&lastFix.acc<=40&&Date.now()-lastFix.t<10000){run.track[0].push(lastFix.pt);run.prev={pt:lastFix.pt,t:lastFix.t}}
+  if(map){lines.forEach(l=>map.removeLayer(l));lines=[L.polyline(run.track[0],{color:'#c6ff4a',weight:5}).addTo(map)]}
+  say(gmode==='p5k'?'Treino do plano 5K iniciado. Comece caminhando.':gmode==='z2'?'Corrida Zona 2 iniciada. Aqueça caminhando.':'Corrida iniciada. Boa corrida!');
+  reqWake();renderGoCtr();
+}
+window.startRun=startRun;
+window.togRun=()=>{if(!run)return;if(run.manual){run.manual=false;run.auto=false;resumeClock();run.track.push([]);run.prev=null;if(map)lines.push(L.polyline([],{color:'#c6ff4a',weight:5}).addTo(map));say('Retomando')}else{if(!run.auto)pauseClock();run.manual=true;run.auto=false;say('Corrida pausada')}renderGoCtr()};
+window.lapSay=()=>{const el=elapsed();say(`${km(run.dist).replace(',',' vírgula ')} quilômetros em ${falaTempo(el)}. Ritmo médio ${run.dist>50?falaTempo(el/(run.dist/1000)):'ainda calculando'}.`)};
+function stopRun(){
+  const el=elapsed();pauseClock();const r=run;
+  const sum={id:'r'+r.t,t:r.t,dist:Math.round(r.dist),sec:Math.round(el),kcal:Math.round(S.profile.w*r.dist/1000*1.036),splits:r.splits.map(Math.round),track:r.track.filter(s=>s.length>1).map(s=>s.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])),hr:r.hrs.length?Math.round(r.hrs.reduce((a,b)=>a+b,0)/r.hrs.length):null,mode:r.mode};
+  $('runBd').innerHTML=`<h2 style="margin-top:0">Resumo da corrida</h2>
+  <div class="stats"><div class="st"><b>${km(sum.dist)}</b><span>km</span></div><div class="st"><b>${hms(sum.sec)}</b><span>tempo</span></div><div class="st"><b>${pace(sum.sec,sum.dist)}</b><span>ritmo médio</span></div><div class="st"><b>${sum.kcal}</b><span>kcal</span></div><div class="st"><b>${sum.splits.length}</b><span>km completos</span></div><div class="st"><b>${sum.hr||'--'}</b><span>bpm médio</span></div></div>
+  ${r.mode==='p5k'?`<div class="sw"><div><b>Contar como sessão do plano 5K</b><div class="mut small">Avança para a próxima sessão</div></div><button class="tg on" id="tgP5" onclick="this.classList.toggle('on')"></button></div>`:''}
+  <div class="f2" style="margin-top:14px"><button class="btn g" onclick="discardRun()">Descartar</button><button class="btn" onclick="keepRun()">Salvar</button></div>`;
+  window._sum=sum;$('shRun').classList.add('on');
+}
+window.stopRun=stopRun;
+function endRun(){run=null;relWake();$('gTime').textContent='00:00:00';$('gDist').textContent='0,00';$('gPace').textContent='--:--';$('gKcal').textContent='0';renderGoCtr();goMode(gmode,1);closeSh('shRun')}
+window.keepRun=()=>{const s=window._sum;S.runs.unshift(s);if(s.mode==='p5k'&&$('tgP5')&&$('tgP5').classList.contains('on'))S.plan5k=Math.min(plan5k.length,S.plan5k+1);save();say('Corrida salva.');endRun();toast('Corrida salva! Veja em Análise. Que tal alongar agora?')};
+window.discardRun=()=>{endRun();toast('Corrida descartada')};
+async function reqWake(){if(!S.profile.wake||!('wakeLock' in navigator))return;try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function relWake(){try{wake&&wake.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(run||WP))reqWake()});
+window.addEventListener('beforeunload',e=>{if(run&&run.started){e.preventDefault();e.returnValue=''}});
+
+/* ======================= VÍDEO ======================= */
+let camStream=null,facing='environment',rec=null,chunks=[],raf=null,recOn=false;
+async function openCam(){
+  $('shCam').classList.add('on');$('camOut').innerHTML='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camMsg').textContent='Câmera indisponível. Abra o app por um endereço https.';return}
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:true})}
+  catch(e){try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}})}catch(e2){$('camMsg').textContent='Permita o uso da câmera para gravar.';return}}
+  const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=camStream;await v.play();
+  const cv=$('camCv'),cx=cv.getContext('2d');cv.width=720;cv.height=1280;
+  const draw=()=>{const vw=v.videoWidth||720,vh=v.videoHeight||1280,sc=Math.max(cv.width/vw,cv.height/vh);
+    cx.save();if(facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1)}cx.drawImage(v,(cv.width-vw*sc)/2,(cv.height-vh*sc)/2,vw*sc,vh*sc);cx.restore();
+    const g=cx.createLinearGradient(0,cv.height-330,0,cv.height);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.8)');cx.fillStyle=g;cx.fillRect(0,cv.height-330,cv.width,330);
+    cx.fillStyle='#c6ff4a';cx.font='800 44px "Barlow Condensed",sans-serif';cx.fillText((S.profile.app||'RITMO').toUpperCase(),36,70);
+    const el=elapsed(),d=run?run.dist:0;
+    cx.fillStyle='#fff';cx.font='800 96px "Barlow Condensed",sans-serif';cx.fillText(run?hms(el):new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),36,cv.height-150);
+    cx.font='700 54px "Barlow Condensed",sans-serif';cx.fillText(run?`${km(d)} km   ${run.dist>50?ms(el/(d/1000)):'--:--'} /km`:'pronto para correr',36,cv.height-70);
+    if(S.hr&&hrDev){cx.fillStyle='#ff5a5a';cx.fillText('❤ '+S.hr,cv.width-200,cv.height-70)}
+    if(recOn){cx.fillStyle='#ff5a5a';cx.beginPath();cx.arc(cv.width-50,58,14,0,7);cx.fill()}
+    raf=requestAnimationFrame(draw)};
+  cancelAnimationFrame(raf);draw();$('camMsg').textContent='O vídeo sai com tempo, distância e ritmo da corrida na tela.';
+}
+window.openCam=openCam;
+window.flipCam=()=>{if(recOn)return;facing=facing==='user'?'environment':'user';stopCam();openCam()};
+function stopCam(){cancelAnimationFrame(raf);if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null}
+window.closeCam=()=>{if(recOn)toggleRec();stopCam();closeSh('shCam')};
+function toggleRec(){
+  if(!camStream){openCam();return}
+  if(!recOn){const st=$('camCv').captureStream(30);camStream.getAudioTracks().forEach(t=>st.addTrack(t));
+    const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+    if(!mt){toast('Este navegador não grava vídeo');return}
+    chunks=[];rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:4e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=()=>{const b=new Blob(chunks,{type:mt.split(';')[0]}),u=URL.createObjectURL(b),ext=mt.includes('mp4')?'mp4':'webm',fn=`${(S.profile.app||'ritmo').toLowerCase()}-${today()}.${ext}`;
+      $('camOut').innerHTML=`<video class="prev" src="${u}" controls playsinline></video><div class="f2" style="margin-top:10px"><a class="btn g" href="${u}" download="${fn}">Baixar vídeo</a><button class="btn" id="shareB">Compartilhar</button></div>`;
+      $('shareB').onclick=async()=>{const f=new File([b],fn,{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Meu treino'})}catch(e){}}else toast('Use “Baixar vídeo” e poste pela galeria')}};
+    rec.start(1000);recOn=true;$('recB').innerHTML='<span class="rdot"></span>Parar';$('recB').classList.add('r')}
+  else{rec.stop();recOn=false;$('recB').textContent='Gravar';$('recB').classList.remove('r')}
+}
+window.toggleRec=toggleRec;
+
+/* ======================= ANÁLISE ======================= */
+function renderAnalise(){
+  const now=new Date(),ws=new Date(now);ws.setHours(0,0,0,0);ws.setDate(ws.getDate()-ws.getDay());
+  const wk=Array(7).fill(0);S.runs.forEach(r=>{const i=Math.floor((r.t-ws)/864e5);if(i>=0&&i<7)wk[i]+=r.dist/1000});
+  const tot=wk.reduce((a,b)=>a+b,0),mx=Math.max(1,...wk);
+  $('anWeek').textContent=tot.toFixed(1).replace('.',',');$('anGoal').textContent=S.profile.goal;const pc=Math.min(100,Math.round(tot/S.profile.goal*100));$('anPct').textContent=pc+'% da meta';$('anBar').style.width=pc+'%';
+  $('anChart').innerHTML=wk.map((v,i)=>`<div><span>${v?v.toFixed(1).replace('.',','):''}</span><i class="${v?'':'z'}" style="height:${v/mx*100}%"></i>${DIAS[i]}</div>`).join('');
+  const m=now.getMonth(),y=now.getFullYear(),inM=t=>{const d=new Date(t);return d.getMonth()===m&&d.getFullYear()===y};
+  const rm=S.runs.filter(r=>inM(r.t));$('anRuns').textContent=rm.length;$('anKm').textContent=(rm.reduce((a,b)=>a+b.dist,0)/1000).toFixed(1).replace('.',',');$('anWo').textContent=S.wo.filter(w=>inM(w.t)).length;
+  $('anSub').textContent=`${S.runs.length} corridas no total · ${(S.runs.reduce((a,b)=>a+b.dist,0)/1000).toFixed(1).replace('.',',')} km`;
+  const big=S.runs.reduce((a,b)=>!a||b.dist>a.dist?b:a,null),lng=S.runs.reduce((a,b)=>!a||b.sec>a.sec?b:a,null);
+  const bp=S.runs.filter(r=>r.dist>=1000).reduce((a,b)=>!a||b.sec/b.dist<a.sec/a.dist?b:a,null);
+  const bk=Math.min(...S.runs.flatMap(r=>r.splits||[]).filter(x=>x>120),Infinity);
+  const b5=S.runs.filter(r=>r.dist>=5000).reduce((a,b)=>!a||b.sec/b.dist<a.sec/a.dist?b:a,null);
+  const rc=(t,v,s,c)=>`<div class="st" style="border-left:3px solid ${c}"><span>${t}</span><b>${v}</b><span>${s}</span></div>`;
+  const dt=r=>r?new Date(r.t).toLocaleDateString('pt-BR'):'—';
+  $('anRec').innerHTML=rc('Maior distância',big?km(big.dist)+' km':'—',dt(big),'var(--blu)')+rc('Maior duração',lng?hms(lng.sec):'—',dt(lng),'var(--mus)')+rc('Melhor ritmo médio',bp?pace(bp.sec,bp.dist)+' /km':'—',bp?'corrida de '+km(bp.dist)+' km':'corra 1 km ou mais','var(--rad)')+rc('Melhor km',bk<Infinity?ms(bk)+' /km':'—','parcial mais rápida','var(--acc)')+rc('Melhor 5K (projeção)',b5?hms(b5.sec/b5.dist*5000):'—',b5?dt(b5):'corra 5 km','#ffd23f')+rc('Calorias no mês',rm.reduce((a,b)=>a+b.kcal,0)+S.wo.filter(w=>inM(w.t)).reduce((a,b)=>a+b.kcal,0),'corrida + treinos','var(--red)');
+  const items=[...S.runs.map((r,i)=>({t:r.t,h:`<div class="row" onclick="viewRun(${i})" style="cursor:pointer"><div class="logo" style="color:var(--acc)"><svg viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${FIG.run}</svg></div><div class="tx"><b>${km(r.dist)} km · ${pace(r.sec,r.dist)} /km</b><span>${new Date(r.t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})} · ${hms(r.sec)} · ${r.kcal} kcal</span></div><span class="mut">›</span></div>`})),
+    ...S.wo.map(w=>({t:w.t,h:`<div class="row"><div class="logo" style="color:var(--blu)"><svg viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${FIG.squat}</svg></div><div class="tx"><b>${esc(w.name)}</b><span>${new Date(w.t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})} · ${ms(w.sec)} · ${w.kcal} kcal</span></div></div>`}))].sort((a,b)=>b.t-a.t).slice(0,40);
+  $('anHist').innerHTML=items.length?items.map(x=>x.h).join(''):'<div class="mut small" style="padding:14px 0">Nenhuma atividade ainda. Toque em GO e faça a primeira corrida!</div>';
+}
+let vmap;
+window.viewRun=i=>{const r=S.runs[i];
+  $('runBd').innerHTML=`<div class="sh-top"><h2 style="margin:0">${new Date(r.t).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</h2><button class="ib" onclick="closeSh('shRun')">✕</button></div>
+  <div id="vmap" style="height:260px;border-radius:16px;overflow:hidden;background:#1a201e"></div>
+  <div class="stats" style="margin-top:12px"><div class="st"><b>${km(r.dist)}</b><span>km</span></div><div class="st"><b>${hms(r.sec)}</b><span>tempo</span></div><div class="st"><b>${pace(r.sec,r.dist)}</b><span>ritmo</span></div><div class="st"><b>${r.kcal}</b><span>kcal</span></div><div class="st"><b>${r.hr||'--'}</b><span>bpm</span></div><div class="st"><b>${new Date(r.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</b><span>início</span></div></div>
+  ${r.splits&&r.splits.length?`<h2>Parciais por km</h2>${r.splits.map((s,j)=>`<div class="row"><span class="num" style="width:40px">${j+1}</span><div style="flex:1" class="bar"><i style="width:${Math.min(100,Math.min(...r.splits)/s*100)}%"></i></div><span class="num">${ms(s)}</span></div>`).join('')}`:''}
+  <button class="btn g w" style="margin-top:14px" onclick="delRun(${i})">Apagar corrida</button>`;
+  $('shRun').classList.add('on');
+  setTimeout(()=>{if(!window.L||!r.track||!r.track.length){$('vmap').innerHTML='<div class="mut small" style="padding:20px">Sem trajeto gravado</div>';return}
+    if(vmap){vmap.remove()}vmap=L.map('vmap',{zoomControl:false,attributionControl:false});L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(vmap);
+    const ls=r.track.map(s=>L.polyline(s,{color:'#c6ff4a',weight:5}).addTo(vmap));vmap.fitBounds(L.featureGroup(ls).getBounds(),{padding:[20,20]});
+    L.circleMarker(r.track[0][0],{radius:7,color:'#fff',fillColor:'#3fd6c4',fillOpacity:1}).addTo(vmap);const lt=r.track[r.track.length-1];L.circleMarker(lt[lt.length-1],{radius:7,color:'#fff',fillColor:'#ff5a5a',fillOpacity:1}).addTo(vmap)},80)};
+window.delRun=i=>{S.runs.splice(i,1);save();closeSh('shRun');renderAnalise();renderHome()};
+
+/* ======================= PERFIL ======================= */
+function fillProfile(){const p=S.profile;$('pName').value=p.name;$('pApp').value=p.app;$('pW').value=p.w;$('pH').value=p.h;$('pGoal').value=p.goal;$('pWater').value=p.water;$('pSteps').value=p.steps;
+  const imc=p.w/((p.h/100)**2);$('pImc').value=isFinite(imc)?imc.toFixed(1).replace('.',',')+(imc<18.5?' · abaixo':imc<25?' · ideal':imc<30?' · sobrepeso':' · obesidade'):'';
+  [['tgVoice','voice'],['tgAuto','autopause'],['tgWake','wake'],['tgDuck','duck']].forEach(([i,k])=>$(i).classList.toggle('on',!!p[k]))}
+window.saveProfile=()=>{const p=S.profile,n=(v,d)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>0?v:d};
+  p.name=$('pName').value.trim();p.app=$('pApp').value.trim()||'RITMO';p.w=n($('pW').value,75);p.h=n($('pH').value,175);p.goal=n($('pGoal').value,20);p.water=n($('pWater').value,2000);p.steps=n($('pSteps').value,8000);
+  save();fillProfile();renderHome();document.title=p.app+' — Corrida, Rádio e Música';toast('Perfil salvo')};
+window.tog=k=>{S.profile[k]=!S.profile[k];save();fillProfile();if(k==='voice'&&S.profile.voice)say('Voz ligada')};
+window.exportData=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ritmo-copia-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Cópia salva em Downloads')};
+window.importData=inp=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.profile)throw 0;S=Object.assign({},DEF,d);S.profile=Object.assign({},DEF.profile,d.profile);save();renderHome();fillProfile();toast('Dados restaurados')}).catch(()=>toast('Arquivo inválido'));inp.value=''};
+
+/* ======================= INÍCIO DO APP ======================= */
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+document.title=(S.profile.app||'RITMO')+' — Corrida, Rádio e Música';
+renderHome();renderPlano();loadTracks();updPbar();
+try{const c=JSON.parse(localStorage.getItem('ritmo_wx')||'null');if(c)paintWx(c)}catch(e){}
+if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')loadWeather()}).catch(()=>{});
+if(location.hash==='#go')show('go');
+/* app instalável + offline */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
