@@ -170,6 +170,27 @@ nav .go span.d b{transform:rotate(-45deg);color:#10160b;font:800 22px "Barlow Co
 .tg:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mut);transition:.2s}
 .tg.on{background:var(--acc)}.tg.on:after{left:25px;background:#10160b}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#splash,#alarm,#night{position:fixed;inset:0;z-index:95;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px calc(24px) calc(24px + var(--sb));background:radial-gradient(120% 80% at 50% 30%,#1f3410 0%,#0c100f 60%)}
+#splash.on,#alarm.on,#night.on{display:flex}
+#splash.out{opacity:0;transform:scale(1.08);transition:.6s}
+.dia{width:120px;height:120px;transform:rotate(45deg);background:var(--acc);border-radius:28px;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(198,255,74,.5);animation:pulse 1.6s ease-out infinite}
+.dia b{transform:rotate(-45deg);font:800 46px "Barlow Condensed";color:#10160b}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(198,255,74,.55)}100%{box-shadow:0 0 0 46px rgba(198,255,74,0)}}
+.lines{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lines i{position:absolute;height:3px;width:40%;background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.35;animation:run 1.4s linear infinite}
+@keyframes run{from{transform:translateX(-120vw)}to{transform:translateX(140vw)}}
+.frase{font-style:italic;color:#d6f5a3;font-size:15px;line-height:1.35;margin:8px 0 2px;max-width:460px}
+.coach{background:linear-gradient(140deg,#1e2c14,#141a17);border:1px solid #2e4419;margin-top:14px}
+.coach .who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.coach .who i{width:38px;height:38px;border-radius:12px;background:var(--acc);display:grid;place-items:center;font-style:normal;font:800 15px "Barlow Condensed";color:#10160b}
+.coach .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chk{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 0;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk i{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;flex:none}
+.chk.ok i{background:var(--acc);border-color:var(--acc);color:#10160b}
+.chk.ok b{text-decoration:line-through;color:var(--mut)}
+.chk span{display:flex;flex-direction:column}.chk small{color:var(--mut);font-size:12px}
+input[type=time]{font:700 30px "Barlow Condensed";text-align:center}
 #cd{position:fixed;inset:0;z-index:80;background:rgba(12,16,15,.92);display:none;place-items:center;font:800 160px "Barlow Condensed";color:var(--acc)}
 #cd.on{display:grid}
 #toast{position:fixed;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);z-index:90;background:#26302c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90vw;text-align:center}
@@ -204,15 +225,25 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     <span><b id="wxT">--°C</b> · <span id="wxC">toque para ver o clima da sua cidade</span></span>
   </button>
-  <div class="week" id="week"></div>
+  <div class="frase" id="frase"></div>
+  <div class="week" id="week" style="margin-top:12px"></div>
+
+  <div class="card coach">
+    <div class="who"><i>COACH</i><div><b>Seu orientador</b><div class="mut small" id="coachSub">analisa seus hábitos todo dia</div></div></div>
+    <div id="coachTxt" style="font-size:17px;line-height:1.4"></div>
+    <div class="acts" id="coachAct"></div>
+  </div>
+
+  <h2 style="display:flex;justify-content:space-between;align-items:baseline">Seu dia <span class="mut num" style="font-size:18px" id="diaPct">0/5</span></h2>
+  <div class="card" id="diaList" style="padding:4px 16px"></div>
 
   <h2>Treino de hoje</h2>
   <div class="card today">
     <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 3 3 1M11 15l-2-3"/></svg></div>
     <div style="flex:1">
-      <h3>Registrar corrida</h3>
+      <h3 id="todayTitle">Registrar corrida</h3>
       <div class="mut small" id="todayTxt">Plano 5K</div>
-      <button class="btn" style="margin-top:10px;min-height:40px;font-size:14px" onclick="startFromHome()">Comece agora</button>
+      <button class="btn" style="margin-top:10px;min-height:40px;font-size:14px" onclick="doPlano()">Comece agora</button>
     </div>
   </div>
 
@@ -338,6 +369,19 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
     <div class="sw"><div><b>Avisos no relógio ⌚</b><div class="mut small">O relógio vibra e mostra km, tempo e ritmo durante a corrida</div></div><button class="tg" id="tgWatch" onclick="togWatch()"></button></div>
     <div class="sw"><div><b>Baixar volume da música na voz</b><div class="mut small">A música abaixa quando o app fala</div></div><button class="tg" id="tgDuck" onclick="tog('duck')"></button></div>
   </div>
+  <h2>Despertador da corrida</h2>
+  <div class="card">
+    <div class="sw" style="padding-top:0"><div><b>Despertador ligado</b><div class="mut small">O Coach te acorda com a música do app e fala com você</div></div><button class="tg" id="alOn" onclick="alToggle()"></button></div>
+    <div class="fld"><label>Horário</label><input type="time" id="alT" onchange="alSetT(this.value)"></div>
+    <div class="fld"><label>Dias</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="alDays"></div></div>
+    <div class="f2" style="margin-top:12px"><button class="btn g" onclick="ac();fireAlarm()">Testar agora</button><button class="btn" onclick="nightMode()">Modo noite</button></div>
+    <div class="mut small" style="margin-top:10px;line-height:1.45">Para o despertador falar com você, deixe o app aberto no <b style="color:var(--ink)">Modo noite</b> com o celular carregando: a tela fica escura e ele toca na hora. O alarme normal do celular também vale: quando você abrir o app de manhã, o Coach já te recebe.</div>
+  </div>
+  <h2>Coach</h2>
+  <div class="card" style="padding:4px 16px">
+    <div class="sw"><div><b>Abertura com música</b><div class="mut small">Vinheta do app e saudação do Coach ao abrir</div></div><button class="tg" id="tgIntro" onclick="togIntro()"></button></div>
+    <div class="sw"><div><b>Lembrete para levantar</b><div class="mut small">Se ficar quase 1 hora parado, o Coach chama para se mexer</div></div><button class="tg" id="tgSit" onclick="togSit()"></button></div>
+  </div>
   <h2>Backup dos seus treinos</h2>
   <div class="card">
     <div class="small" style="line-height:1.5">Suas corridas, treinos e perfil ficam guardados <b>só neste celular</b>. Se você trocar de celular ou limpar os dados do navegador, eles somem.<br><br>
@@ -441,6 +485,26 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
   </div>
 </div>
 
+<div id="splash"><div class="lines"><i style="top:18%"></i><i style="top:34%;animation-delay:.5s"></i><i style="top:66%;animation-delay:.9s"></i><i style="top:82%;animation-delay:.3s"></i></div>
+  <div class="dia"><b>GO</b></div>
+  <h1 id="spName" style="font-size:54px;margin-top:40px">RITMO</h1>
+  <div class="mut" id="spHi" style="font-size:18px;margin-top:6px">Bom dia!</div>
+  <div class="frase" id="spFrase" style="font-size:18px;margin:14px 0 30px"></div>
+  <button class="btn" style="min-height:58px;padding:0 40px;font-size:20px" onclick="startApp()">Bora correr!</button>
+</div>
+<div id="alarm"><div class="lines"><i style="top:20%"></i><i style="top:50%;animation-delay:.6s"></i><i style="top:78%;animation-delay:.2s"></i></div>
+  <div class="num" style="font-size:96px;line-height:1" id="alTime">05:30</div>
+  <h1 id="alHi" style="margin-top:10px">Bom dia!</h1>
+  <div id="alTxt" style="font-size:18px;max-width:420px;margin:14px 0 28px;line-height:1.4"></div>
+  <button class="btn w" style="max-width:360px;min-height:60px;font-size:20px" onclick="alarmOk()">Estou de pé! Alongar</button>
+  <button class="btn g w" style="max-width:360px;margin-top:12px" onclick="alarmOk('snooze')">Soneca 5 min</button>
+</div>
+<div id="night" style="background:#000">
+  <div class="mut small">MODO NOITE · DEIXE O CELULAR CARREGANDO</div>
+  <div class="num" id="ngClock" style="font-size:110px;color:#3a4a2a;line-height:1;margin:20px 0">00:00</div>
+  <div class="mut" id="ngInfo">Despertador ligado</div>
+  <button class="btn g" style="margin-top:40px;opacity:.6" onclick="exitNight()">Sair do modo noite</button>
+</div>
 <div id="cd">3</div>
 <div id="toast"></div>
 <audio id="au" preload="none" playsinline></audio>
@@ -486,7 +550,7 @@ function show(id){
   window.scrollTo(0,0);
   if(id==='go')initMap();
   if(id==='analise')renderAnalise();
-  if(id==='perfil')fillProfile();
+  if(id==='perfil'){fillProfile();renderAlarm()}
   if(id==='home')renderHome();
   updPbar();
 }
@@ -508,7 +572,7 @@ function renderHome(){
   if(S.steps.d!==today()){S.steps={d:today(),n:0}}
   $('waterN').textContent=S.water.ml;$('waterBar').style.width=Math.min(100,S.water.ml/S.profile.water*100)+'%';
   $('waterS').textContent=`meta ${S.profile.water} ml · toque = +250`;
-  renderSteps();
+  renderSteps();renderFrase();if(typeof renderCoach==='function')renderCoach();
   const f=S.fav[0];$('radName').textContent=f?f.name:'Escolha sua rádio grátis';
   $('musName').textContent=tracks.length?tracks.length+' músicas salvas':'Suas músicas do celular';
   if(S.hr)$('hrS').textContent=S.hr+(hrDev?' · conectado':' · toque para conectar');
@@ -549,7 +613,7 @@ window.enableSteps=enableSteps;
 function onMotion(e){
   const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
   const m=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);mag=mag*.8+m*.2;const now=Date.now();
-  if(!above&&mag>11.2&&now-lastStep>280){above=true;lastStep=now;if(S.steps.d!==today())S.steps={d:today(),n:0};S.steps.n++;if(S.steps.n%20===0)save();if(cur==='home')renderSteps()}
+  if(!above&&mag>11.2&&now-lastStep>280){above=true;lastStep=now;if(S.steps.d!==today())S.steps={d:today(),n:0};S.steps.n++;lastMove=Date.now();if(S.steps.n%20===0)save();if(cur==='home')renderSteps()}
   else if(above&&mag<9.6)above=false;
 }
 function renderSteps(){$('stepsN').textContent=S.steps.n.toLocaleString('pt-BR');$('stepsBar').style.width=Math.min(100,S.steps.n/S.profile.steps*100)+'%';$('stepsS').textContent=stepOn?`meta ${S.profile.steps.toLocaleString('pt-BR')}`:'toque para ativar o contador'}
@@ -661,6 +725,20 @@ window.openMusic=openMusic;
 
 /* ======================= EXERCÍCIOS ======================= */
 const EX={
+ flexao:['Flexão de braço','Mãos na largura dos ombros, corpo reto, desça o peito perto do chão e suba. Pode apoiar os joelhos.','plank'],
+ flexaoInc:['Flexão inclinada','Mãos num sofá ou cadeira firme, corpo reto, desça o peito e suba. Mais leve que no chão.','plank'],
+ triceps:['Tríceps na cadeira','De costas para uma cadeira firme, mãos na borda, desça dobrando os cotovelos e suba.','squat'],
+ agachSalto:['Agachamento com salto','Agache e suba saltando, aterrissando macio com os joelhos levemente dobrados.','jump'],
+ pranchaToque:['Prancha com toque no ombro','Prancha alta, toque o ombro oposto alternando, sem balançar o quadril.','plank'],
+ wallSit:['Cadeirinha na parede','Costas na parede, joelhos a 90°, segure firme.','squat'],
+ gatoVaca:['Gato e vaca','De quatro apoios, arredonde as costas olhando o umbigo, depois afunde olhando à frente. Devagar, com a respiração.','plank'],
+ cobra:['Cobra','De bruços, mãos ao lado do peito, estique os braços levantando o tronco e deixe o quadril no chão.','floor'],
+ joelhosPeito:['Joelhos ao peito','Deitado de costas, abrace os joelhos e balance devagar para massagear a lombar.','floor'],
+ rotToracica:['Rotação torácica','Deitado de lado, joelhos dobrados, abra o braço de cima para o outro lado seguindo com o olhar. Troque na metade.','floor'],
+ pombo:['Postura do pombo','Uma perna dobrada à frente e a outra esticada atrás, incline o tronco. Alivia glúteo e ciático. Troque na metade.','floor'],
+ isquio:['Posterior deitado','Deitado, segure atrás da coxa e estique a perna para cima. Troque na metade.','floor'],
+ respiracao:['Respiração profunda','Inspire em 4 segundos, segure 2 e solte em 6. Relaxe os ombros e a mandíbula.','rest'],
+ birdDog:['Perdigueiro','De quatro apoios, estique braço e perna opostos, segure 2 segundos e troque.','plank'],
  polichinelo:['Polichinelo','Salte abrindo pernas e braços, volte fechando. Ritmo leve no aquecimento.','jump'],
  quadril:['Rotação de quadril','Mãos na cintura, faça círculos amplos com o quadril. Troque o sentido na metade.','stand'],
  pernaFT:['Balanço de perna frente e trás','Apoie a mão numa parede e balance a perna solta para frente e para trás. Troque na metade.','leg'],
@@ -723,9 +801,16 @@ const WORK={
  barriga:{t:'Hora do abdominal',c:'Barriga',lvl:'Moderado',col:'#c6ff4a',fig:'plank',l:rep([W('prancha',30),W('crunch',40),W('bicicleta',40),W('elevPernas',30),W('pranchaLat',40),W('deadbug',40),W('russo',40),W('superman',30)],2,15),d:'Core forte melhora a postura na corrida. Combine com alimentação e cardio para perder barriga.'},
  barriga7:{t:'Abdômen rápido 7 min',c:'Barriga',lvl:'Fácil',col:'#9be21f',fig:'floor',l:[W('crunch',45),W('descanso',15),W('bicicleta',45),W('descanso',15),W('prancha',40),W('descanso',15),W('elevPernas',40),W('descanso',15),W('escalador',40),W('descanso',15),W('deadbug',45)],d:'Para fazer todos os dias logo depois da corrida.'},
  forca:{t:'Força para quem corre',c:'Força',lvl:'Moderado',col:'#5aa8ff',fig:'squat',l:rep([W('agach',45),W('afundo',45),W('ponte',45),W('elevPant',45),W('bulgaro',60),W('stepup',45),W('umaPerna',40),W('prancha',40)],2,20),d:'Pernas e glúteos fortes previnem lesão no joelho e deixam a passada mais eficiente.'},
+ cal2:{t:'Calistenia iniciante 12 min',c:'Calistenia',lvl:'Fácil',col:'#ffb43c',fig:'squat',l:rep([W('agach',40),W('flexaoInc',30),W('ponte',40),W('prancha',30),W('wallSit',30)],2,20),d:'Força com o peso do corpo, sem nenhum equipamento. Ideal para começar.'},
+ cal1:{t:'Calistenia corpo inteiro 20 min',c:'Calistenia',lvl:'Moderado',col:'#ff7a3c',fig:'plank',l:rep([W('agach',45),W('flexaoInc',40),W('afundo',45),W('triceps',40),W('pranchaToque',40),W('ponte',45),W('escalador',40)],3,20),d:'Pernas, peito, braços e core. Perfeito para dia de chuva.'},
+ cal3:{t:'Calistenia avançada 25 min',c:'Calistenia',lvl:'Difícil',col:'#ff5a5a',fig:'jump',l:rep([W('agachSalto',40),W('flexao',40),W('bulgaro',60),W('triceps',45),W('burpee',40),W('pranchaToque',45),W('elevPernas',40)],3,20),d:'Para quando a base já estiver forte.'},
+ lombar:{t:'Fim da dor lombar',c:'Coluna e dores',lvl:'Fácil',col:'#5aa8ff',fig:'floor',l:[W('respiracao',40),W('joelhosPeito',45),W('gatoVaca',60),W('birdDog',60),W('cobra',30),W('crianca',45),W('pombo',60),W('torcao',60),W('isquio',60),W('respiracao',40)],d:'Solta a lombar, o glúteo e o posterior da coxa. Faça à noite ou depois de ficar muito tempo sentado.'},
+ costas:{t:'Costas e ombros soltos',c:'Coluna e dores',lvl:'Fácil',col:'#3fd6c4',fig:'plank',l:[W('gatoVaca',45),W('rotToracica',60),W('birdDog',45),W('cobra',30),W('crianca',45),W('respiracao',40)],d:'Para quem passa o dia no celular ou no computador.'},
+ pernasLeves:{t:'Pernas leves (recuperação)',c:'Coluna e dores',lvl:'Fácil',col:'#9be21f',fig:'floor',l:[W('isquio',60),W('quadriceps',60),W('panturrilha',60),W('pombo',60),W('borboleta',40),W('joelhosPeito',40)],d:'Para o dia seguinte de uma corrida: tira o peso das pernas.'},
  pernas:{t:'Membros inferiores 12 min',c:'Força',lvl:'Fácil',col:'#3fd6c4',fig:'lunge',l:rep([W('agach',40),W('ponte',40),W('afundo',40),W('elevPant',40)],3,15),d:'Base para iniciantes, sem equipamento.'}
 };
-const CATS=['Corrida','Alongamento','Emagrecer','Barriga','Força','Desafio 30 dias'];
+const CATS=['Corrida','Calistenia','Coluna e dores','Alongamento','Emagrecer','Barriga','Força','Desafio 30 dias'];
+const metOf=w=>/Alongamento|Coluna/.test(w.c)?2.5:w.c==='Força'?5:w.c==='Calistenia'?6:7;
 let pcat='Corrida';
 function workTime(l){return l.reduce((a,b)=>a+b.s,0)}
 function kcalWork(l,met){return Math.round((met||6)*S.profile.w*workTime(l)/3600)}
@@ -764,9 +849,9 @@ function openWork(k){const w=WORK[k];
   if(w.run){goMode('z2');return}
   $('woBd').innerHTML=`<div class="sh-top"><h2 style="margin:0">${w.t}</h2><button class="ib" onclick="closeSh('shWo')">✕</button></div>
   <div class="mut">${w.d}</div>
-  <div class="stats" style="margin-top:12px"><div class="st"><b>${Math.round(workTime(w.l)/60)}</b><span>minutos</span></div><div class="st"><b>${w.l.filter(x=>x.id!=='descanso').length}</b><span>exercícios</span></div><div class="st"><b>~${kcalWork(w.l,w.c==='Alongamento'?2.5:w.c==='Força'?5:7)}</b><span>kcal</span></div></div>
+  <div class="stats" style="margin-top:12px"><div class="st"><b>${Math.round(workTime(w.l)/60)}</b><span>minutos</span></div><div class="st"><b>${w.l.filter(x=>x.id!=='descanso').length}</b><span>exercícios</span></div><div class="st"><b>~${kcalWork(w.l,metOf(w))}</b><span>kcal</span></div></div>
   <div style="margin-top:10px">${w.l.filter(x=>x.id!=='descanso').filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).map(x=>`<div class="row"><div class="logo" style="color:${w.col}"><svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${FIG[EX[x.id][2]]}</svg></div><div class="tx"><b>${EX[x.id][0]}</b><span style="white-space:normal">${EX[x.id][1]}</span></div><span class="num mut">${x.s}s</span></div>`).join('')}</div>
-  <button class="btn w" style="margin-top:14px" onclick="closeSh('shWo');runWork({t:WORK['${k}'].t,l:WORK['${k}'].l,k:'${k}',met:${w.c==='Alongamento'?2.5:w.c==='Força'?5:7}})">Começar treino</button>`;
+  <button class="btn w" style="margin-top:14px" onclick="closeSh('shWo');runWork({t:WORK['${k}'].t,l:WORK['${k}'].l,k:'${k}',met:${metOf(w)}})">Começar treino</button>`;
   $('shWo').classList.add('on');
 }
 window.openWork=openWork;
@@ -1075,10 +1160,119 @@ window.exportData=async()=>{S.lastBackup=Date.now();save();const b=new Blob([JSO
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();fillProfile();toast('Backup salvo em Downloads')};
 window.importData=inp=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.profile)throw 0;S=Object.assign({},DEF,d);S.profile=Object.assign({},DEF.profile,d.profile);save();renderHome();fillProfile();toast('Backup recuperado: '+S.runs.length+' corridas')}).catch(()=>toast('Esse arquivo não é um backup do app'));inp.value=''};
 
+/* ======================= ABERTURA: MÚSICA + FRASE DO DIA ======================= */
+let FRASES=["Cada passo de hoje é um presente para o seu eu de amanhã.","Não precisa ser rápido. Precisa ser constante.","Bora! O asfalto está te esperando.","Constância vence intensidade.","Foco, fôlego e fé. Bora correr!"];
+const doy=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)};
+const fraseHoje=()=>FRASES[doy()%FRASES.length];
+fetch('coach.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.frases&&j.frases.length){FRASES=j.frases;renderFrase()}}).catch(()=>{});
+function renderFrase(){$('frase').textContent='“'+fraseHoje()+'”';$('spFrase').textContent='“'+fraseHoje()+'”'}
+function ac(){ctxA=ctxA||new (window.AudioContext||window.webkitAudioContext)();if(ctxA.state==='suspended')ctxA.resume();return ctxA}
+/* vinheta original do app: batida de corrida 128 BPM, ~5 s */
+function playJingle(vol=.55){try{const c=ac(),t0=c.currentTime+.05,b=60/128,M=c.createGain();M.gain.value=vol;const cp=c.createDynamicsCompressor();M.connect(cp);cp.connect(c.destination);
+  const nz=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(M);o.start(t);o.stop(t+.32)};
+  const hat=(t,v=.22,len=.04)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=nz;f.type='highpass';f.frequency.value=7500;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f);f.connect(g);g.connect(M);s.start(t);s.stop(t+len+.01)};
+  const note=(t,fq,len,type='sawtooth',v=.12,cut=2400)=>{const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type=type;o.frequency.value=fq;f.type='lowpass';f.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(f);f.connect(g);g.connect(M);o.start(t);o.stop(t+len+.02)};
+  const hz=m=>440*2**((m-69)/12);
+  const prog=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; // Lá menor, Fá, Dó, Sol
+  for(let i=0;i<8;i++){const t=t0+i*b;kick(t);hat(t+b/2);hat(t+b/4,.08);hat(t+3*b/4,.08);
+    const ch=prog[Math.floor(i/2)];note(t+b/2,hz(ch[0]-24),b*.45,'sawtooth',.16,600);
+    for(let k=0;k<4;k++)note(t+k*b/4,hz(ch[k%3]+12+(k===3?12:0)),b/4*.9,'square',.05+i*.006,3000)}
+  const tf=t0+8*b;kick(tf);[57,61,64,69,73].forEach(m=>note(tf,hz(m+12),1.6,'sawtooth',.07,3200));
+  const sw=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();sw.buffer=nz;sw.loop=true;f.type='bandpass';f.frequency.setValueAtTime(400,t0+6*b);f.frequency.exponentialRampToValueAtTime(9000,tf);g.gain.setValueAtTime(0,t0+6*b);g.gain.linearRampToValueAtTime(.12,tf);g.gain.exponentialRampToValueAtTime(.001,tf+.4);sw.connect(f);f.connect(g);g.connect(M);sw.start(t0+6*b);sw.stop(tf+.5);
+  return 8*b+1.6}catch(e){return 0}}
+window.playJingle=playJingle;
+function splash(){if(S.profile.intro===false)return;try{if(sessionStorage.getItem('ritmo_sp'))return;sessionStorage.setItem('ritmo_sp','1')}catch(e){}
+  $('spName').textContent=S.profile.app||'RITMO';$('spHi').textContent=saud()+(S.profile.name?', '+S.profile.name.split(' ')[0]:'')+'!';$('splash').classList.add('on')}
+window.startApp=()=>{const dur=playJingle();$('splash').classList.add('out');setTimeout(()=>$('splash').classList.remove('on','out'),700);
+  const m=coachMsg();setTimeout(()=>say(m.voz||m.txt),Math.max(0,(dur-1.2)*1000));S.coachSaid=today();save()};
+const saud=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
+const nome=()=>S.profile.name?S.profile.name.split(' ')[0]:'';
+
+/* ======================= COACH: ORIENTADOR PESSOAL ======================= */
+function wxNow(){try{return JSON.parse(localStorage.getItem('ritmo_wx')||'null')}catch(e){return null}}
+const chuva=()=>{const w=wxNow();return w&&Date.now()-w.t<3*3600e3&&w.code>=51};
+const daysSince=t=>t?Math.floor((new Date(today())-new Date(dkey(t)))/864e5):99;
+const lastAct=()=>Math.max(S.runs[0]?S.runs[0].t:0,...S.wo.map(w=>w.t),0);
+function horaHabito(){const hs=S.runs.slice(0,15).map(r=>new Date(r.t).getHours()).sort((a,b)=>a-b);return hs.length>=3?hs[Math.floor(hs.length/2)]:null}
+function planoDoDia(){
+  const ranToday=S.runs.some(r=>dkey(r.t)===today()),woToday=S.wo.some(w=>dkey(w.t)===today());
+  const ranYest=S.runs.some(r=>daysSince(r.t)===1);
+  const rot=['run','cal1','run','barriga','run','forca','lombar'][new Date().getDay()];
+  if(ranToday)return{k:'pos',why:'Você já correu hoje. Agora é soltar o corpo para não ter dor amanhã.'};
+  if(chuva())return{k:rot==='lombar'?'lombar':'cal1',why:'Está chovendo. Hoje o treino é em casa, sem equipamento.'};
+  if(rot==='run'&&ranYest&&daysSince(S.runs[0]&&S.runs[0].t)===1&&S.runs.filter(r=>daysSince(r.t)<=2).length>=2)return{k:'pernasLeves',why:'Você correu dois dias seguidos. Hoje é recuperação ativa.'};
+  if(rot==='run'||daysSince(S.runs[0]&&S.runs[0].t)>=3)return{k:'run',why:daysSince(S.runs[0]&&S.runs[0].t)>=3&&S.runs.length?'Faz '+daysSince(S.runs[0].t)+' dias sem correr. Vamos voltar ao ritmo!':'Dia de corrida! O plano está pronto.'};
+  if(woToday)return{k:'lombar',why:'Treino feito! Fecha o dia cuidando da coluna.'};
+  return{k:rot,why:{cal1:'Dia de calistenia: força com o peso do corpo, sem equipamento.',barriga:'Dia de abdômen: core forte protege a lombar na corrida.',forca:'Dia de força para pernas: menos lesão no joelho.',lombar:'Domingo é dia de cuidar da coluna e soltar o corpo.'}[rot]||'Bora se mexer!'};
+}
+function wakeWin(){const a=S.alarm;if(!a||!a.days.includes(new Date().getDay()))return false;const [H,M]=a.time.split(':').map(Number),t=new Date();t.setHours(H,M,0,0);const d=(Date.now()-t)/60000;return d>=-10&&d<120}
+function coachMsg(){
+  const n=nome(),h=new Date().getHours(),p=planoDoDia(),w=wxNow(),ds=daysSince(lastAct()),hh=horaHabito();
+  const clima=w&&Date.now()-w.t<3*3600e3?` Lá fora faz ${w.temp} graus${w.code>=51?', com chuva':''}.`:'';
+  let txt,voz,act=[];
+  if(S.alarm&&(S.alarm.last===today()||wakeWin())&&h<11&&!S.runs.some(r=>dkey(r.t)===today())){
+    txt=`${saud()}${n?', '+n:''}! Hora da nossa corrida. Primeiro um alongamento de 3 minutos, depois GO. Não se atrase!`;
+    voz=`Olá${n?', '+n:''}, tudo bem? Está preparado para a nossa corrida?${clima} Vamos começar com um alongamento primeiro. Bora, não se atrase!`;act=[['Alongar agora',"openWork('pre')"],['Ir para o GO','startFromHome()']]}
+  else if(ds>=3&&lastAct()){txt=`${n?n+', f':'F'}az ${ds} dias que você não treina. Sem culpa: preparei ${p.k==='run'?'uma corrida leve':'um treino curto em casa'} para recomeçar.`;voz=txt;act=[['Começar',"doPlano()"]]}
+  else if(p.k!=='run'&&chuva()){txt=`Está chovendo${n?', '+n:''}. Sem problema: preparei uma calistenia em casa, sem equipamento. Vamos lá?`;voz=txt;act=[['Ver o treino',"doPlano()"]]}
+  else if(h>=14&&S.water.ml<S.profile.water*.4){txt=`Você tomou só ${S.water.ml} ml de água hoje. Bebe um copo agora: músculo hidratado rende mais.`;voz=txt;act=[['+250 ml','addWater(250);renderCoach()']]}
+  else if(h>=16&&stepOn&&S.steps.n<S.profile.steps*.35){txt=`Só ${S.steps.n} passos até agora. Que tal 10 minutos de caminhada?`;voz=txt;act=[['Caminhar com GPS','startFromHome()']]}
+  else if(h>=21){txt=`Antes de dormir, 6 minutos para soltar a lombar e as pernas. Você acorda sem dor.`;voz=`${saud()}${n?', '+n:''}. ${txt}`;act=[['Relaxar a coluna',"openWork('lombar')"]]}
+  else{txt=`${saud()}${n?', '+n:''}! ${p.why}${hh!=null&&p.k==='run'?` Você costuma correr por volta das ${hh}h.`:''}`;voz=txt+clima;act=[['Começar',"doPlano()"]]}
+  return{txt,voz,act};
+}
+window.doPlano=()=>{const p=planoDoDia();if(p.k==='run')startFromHome();else openWork(p.k)};
+function renderCoach(){const m=coachMsg();$('coachTxt').textContent=m.txt;$('coachAct').innerHTML=m.act.map(([t,f],i)=>`<button class="btn ${i?'g':''}" style="min-height:40px;font-size:13px" onclick="${f}">${t}</button>`).join('')+`<button class="btn g" style="min-height:40px;font-size:13px" onclick="say(coachMsg().voz)" aria-label="Ouvir">🔊</button>`;
+  // organizador do dia
+  const p=planoDoDia(),act=S.runs.some(r=>dkey(r.t)===today())||S.wo.some(w=>dkey(w.t)===today()&&!/alongamento|aquecimento|resfriamento|coluna|lombar|pernas leves/i.test(w.name));
+  const al=S.wo.some(w=>dkey(w.t)===today()&&/alongamento|aquecimento|resfriamento|lombar|costas|pernas leves/i.test(w.name));
+  const it=[[al,'Alongamento','alongar antes ou depois',"openWork('pre')"],[act,'Treino do dia',p.k==='run'?'corrida':WORK[p.k]?WORK[p.k].t:'',"doPlano()"],[S.water.ml>=S.profile.water,'Água',`${S.water.ml}/${S.profile.water} ml`,'addWater(250)'],[S.steps.n>=S.profile.steps,'Passos',`${S.steps.n.toLocaleString('pt-BR')}/${S.profile.steps.toLocaleString('pt-BR')}`,'enableSteps()'],[S.wo.some(w=>dkey(w.t)===today()&&/lombar|costas|pernas leves|resfriamento/i.test(w.name)),'Cuidar da coluna','6 min à noite',"openWork('lombar')"]];
+  const ok=it.filter(x=>x[0]).length;$('diaPct').textContent=`${ok}/${it.length}`;
+  $('diaList').innerHTML=it.map(([d,t,s,f])=>`<button class="chk ${d?'ok':''}" onclick="${f};renderCoach()"><i>${d?'✓':''}</i><span><b>${t}</b><small>${esc(s)}</small></span></button>`).join('');
+  // cartão "Treino de hoje"
+  if(p.k==='run'){const s=plan5k[Math.min(S.plan5k,plan5k.length-1)];$('todayTitle').textContent='Registrar corrida';$('todayTxt').textContent=S.plan5k>=plan5k.length?'Corrida livre ou Zona 2':`Plano 5K · Semana ${s.w}, sessão ${s.s} · ${s.desc}`}
+  else{const w=WORK[p.k];$('todayTitle').textContent=w.t;$('todayTxt').textContent=`${p.why} · ${Math.round(workTime(w.l)/60)} min`}
+}
+window.renderCoach=renderCoach;window.coachMsg=coachMsg;
+/* lembretes enquanto o app está aberto: levantar e beber água */
+let lastMove=Date.now(),lastNudge=0;
+setInterval(()=>{const h=new Date().getHours(),now=Date.now();if(run||WP||document.hidden&&!S.profile.watch)return;
+  if(S.profile.sit!==false&&stepOn&&h>=8&&h<21&&now-lastMove>50*60e3&&now-lastNudge>50*60e3){lastNudge=now;const t=`${nome()?nome()+', v':'V'}ocê está parado há quase uma hora. Levanta, dá uma caminhada de 3 minutos e mexe os ombros!`;say(t);notifyWatch('Hora de se mexer 🚶',t)}
+  if(h>=9&&h<21&&now-(S.waterNudge||0)>2.5*3600e3&&S.water.ml<S.profile.water*((h-7)/14)){S.waterNudge=now;save();const t=`Hora da água! Você está com ${S.water.ml} ml hoje.`;notifyWatch('Beba água 💧',t);if(!document.hidden)toast(t)}
+  checkAlarm()},30000);
+
+/* ======================= DESPERTADOR ======================= */
+S.alarm=Object.assign({on:false,time:'05:30',days:[1,2,3,4,5,6],last:''},S.alarm||{});
+const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function checkAlarm(){const a=S.alarm;if(!a.on||a.last===today()||!a.days.includes(new Date().getDay()))return;
+  const [H,M]=a.time.split(':').map(Number),now=new Date(),t=new Date();t.setHours(H,M,0,0);const diff=(now-t)/60000;
+  if(diff>=0&&diff<20)fireAlarm()}
+let alarmLoop=null;
+function fireAlarm(){S.alarm.last=today();save();$('night').classList.remove('on');$('alarm').classList.add('on');$('alTime').textContent=S.alarm.time;$('alHi').textContent=saud()+(nome()?', '+nome():'')+'!';
+  const m=coachMsg();$('alTxt').textContent=m.txt;notifyWatch('⏰ '+(S.profile.app||'RITMO')+': hora de correr!',m.txt);reqWake();
+  let n=0;const go=()=>{const d=playJingle(.7);setTimeout(()=>say(m.voz),d*1000-600);n++};go();clearInterval(alarmLoop);alarmLoop=setInterval(()=>{if(n<6)go();else clearInterval(alarmLoop)},14000)}
+window.fireAlarm=fireAlarm;
+window.alarmOk=k=>{clearInterval(alarmLoop);speechSynthesis&&speechSynthesis.cancel();$('alarm').classList.remove('on');
+  if(k==='snooze'){const d=new Date(Date.now()+5*60e3);S.alarm.last='';S.alarm._snooze=d.getTime();save();toast('Soneca de 5 minutos');setTimeout(fireAlarm,5*60e3);return}
+  renderCoach();openWork('pre')};
+window.nightMode=()=>{if(!S.alarm.on){toast('Ligue o despertador primeiro');return}ac();$('night').classList.add('on');reqWake();say(`Boa noite${nome()?', '+nome():''}. Despertador às ${S.alarm.time.replace(':',' e ')}. Durma bem!`);tickNight()};
+function tickNight(){if(!$('night').classList.contains('on'))return;$('ngClock').textContent=hhmm();setTimeout(tickNight,10000)}
+window.exitNight=()=>{$('night').classList.remove('on');relWake()};
+function renderAlarm(){const a=S.alarm;$('alOn').classList.toggle('on',a.on);$('alT').value=a.time;$('alDays').innerHTML=['D','S','T','Q','Q','S','S'].map((d,i)=>`<button class="tab ${a.days.includes(i)?'on':''}" style="min-width:42px;padding:9px 0" onclick="alDay(${i})">${d}</button>`).join('');
+  $('tgIntro').classList.toggle('on',S.profile.intro!==false);$('tgSit').classList.toggle('on',S.profile.sit!==false)}
+window.alDay=i=>{const d=S.alarm.days;d.includes(i)?d.splice(d.indexOf(i),1):d.push(i);save();renderAlarm()};
+window.alToggle=()=>{S.alarm.on=!S.alarm.on;save();renderAlarm();if(S.alarm.on){ac();toast(`Despertador às ${S.alarm.time}`);if(!S.profile.watch)watchOn().then(fillProfile)}};
+window.alSetT=v=>{if(v){S.alarm.time=v;S.alarm.last='';save();toast('Despertador às '+v)}};
+window.togIntro=()=>{S.profile.intro=S.profile.intro===false;save();renderAlarm()};
+window.togSit=()=>{S.profile.sit=S.profile.sit===false;save();renderAlarm()};
+
 /* ======================= INÍCIO DO APP ======================= */
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 document.title=(S.profile.app||'RITMO')+' — Corrida, Rádio e Música';
-renderHome();renderPlano();loadTracks();updPbar();
+renderHome();renderPlano();loadTracks();updPbar();splash();checkAlarm();
+if(typeof DeviceMotionEvent!=='undefined'&&!DeviceMotionEvent.requestPermission)enableSteps.silent=true,window.addEventListener('devicemotion',onMotion),stepOn=true;
+if(!S.water.d)S.water={d:today(),ml:0};
 try{const c=JSON.parse(localStorage.getItem('ritmo_wx')||'null');if(c)paintWx(c)}catch(e){}
 if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')loadWeather()}).catch(()=>{});
 if(location.hash==='#go')show('go');
