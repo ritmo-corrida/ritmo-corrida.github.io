@@ -178,6 +178,7 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 .cam canvas{width:100%;display:block}
 .rdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:6px;animation:bl 1s infinite}
 @keyframes bl{50%{opacity:.2}}
+.dk{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
 .leaflet-container{background:#1a201e;font:inherit}
 .small{font-size:13px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -781,7 +782,7 @@ function initMap(){
   renderGoCtr();
   if(!window.L){$('map').innerHTML='<div class="mut small" style="padding:20px">Mapa indisponível sem internet. O GPS continua medindo distância e ritmo.</div>';startWatch();return}
   if(!map){map=L.map('map',{zoomControl:false,attributionControl:true}).setView([-30.03,-51.22],15);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'dk',attribution:'© OpenStreetMap'}).addTo(map);
     me=L.circleMarker([-30.03,-51.22],{radius:8,color:'#10160b',weight:3,fillColor:'#c6ff4a',fillOpacity:1}).addTo(map)}
   setTimeout(()=>map.invalidateSize(),60);startWatch();
 }
@@ -945,7 +946,7 @@ window.viewRun=i=>{const r=S.runs[i];
   <button class="btn g w" style="margin-top:14px" onclick="delRun(${i})">Apagar corrida</button>`;
   $('shRun').classList.add('on');
   setTimeout(()=>{if(!window.L||!r.track||!r.track.length){$('vmap').innerHTML='<div class="mut small" style="padding:20px">Sem trajeto gravado</div>';return}
-    if(vmap){vmap.remove()}vmap=L.map('vmap',{zoomControl:false,attributionControl:false});L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(vmap);
+    if(vmap){vmap.remove()}vmap=L.map('vmap',{zoomControl:false,attributionControl:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{className:'dk'}).addTo(vmap);
     const ls=r.track.map(s=>L.polyline(s,{color:'#c6ff4a',weight:5}).addTo(vmap));vmap.fitBounds(L.featureGroup(ls).getBounds(),{padding:[20,20]});
     L.circleMarker(r.track[0][0],{radius:7,color:'#fff',fillColor:'#3fd6c4',fillOpacity:1}).addTo(vmap);const lt=r.track[r.track.length-1];L.circleMarker(lt[lt.length-1],{radius:7,color:'#fff',fillColor:'#ff5a5a',fillOpacity:1}).addTo(vmap)},80)};
 window.delRun=i=>{S.runs.splice(i,1);save();closeSh('shRun');renderAnalise();renderHome()};
