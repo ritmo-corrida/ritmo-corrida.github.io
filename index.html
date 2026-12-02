@@ -172,6 +172,7 @@ nav .go span.d b{transform:rotate(-45deg);color:#10160b;font:800 22px "Barlow Co
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #splash,#alarm,#night{position:fixed;inset:0;z-index:95;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px calc(24px) calc(24px + var(--sb));background:radial-gradient(120% 80% at 50% 30%,#1f3410 0%,#0c100f 60%)}
 #splash.on,#alarm.on,#night.on{display:flex}
+#onb.on{display:block!important}
 #splash.out{opacity:0;transform:scale(1.08);transition:.6s}
 .dia{width:120px;height:120px;transform:rotate(45deg);background:var(--acc);border-radius:28px;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(198,255,74,.5);animation:pulse 1.6s ease-out infinite}
 .dia b{transform:rotate(-45deg);font:800 46px "Barlow Condensed";color:#10160b}
@@ -245,6 +246,11 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
       <div class="mut small" id="todayTxt">Plano 5K</div>
       <button class="btn" style="margin-top:10px;min-height:40px;font-size:14px" onclick="doPlano()">Comece agora</button>
     </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;background:linear-gradient(140deg,#2b2412,#171a14);border:1px solid #4a3c17;cursor:pointer" onclick="openFood('voce')">
+    <div class="top"><span class="mut small" style="color:#f3c969">ALIMENTAÇÃO · <span id="dicaCat"></span></span><span style="color:#f3c969;font-weight:700;font-size:13px">Ver guia ›</span></div>
+    <h3 id="dicaT" style="margin-top:6px"></h3><div class="small" id="dicaTx" style="margin-top:4px;color:#d9d3c2;line-height:1.45"></div>
   </div>
 
   <div class="grid">
@@ -369,6 +375,12 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
     <div class="sw"><div><b>Avisos no relógio ⌚</b><div class="mut small">O relógio vibra e mostra km, tempo e ritmo durante a corrida</div></div><button class="tg" id="tgWatch" onclick="togWatch()"></button></div>
     <div class="sw"><div><b>Baixar volume da música na voz</b><div class="mut small">A música abaixa quando o app fala</div></div><button class="tg" id="tgDuck" onclick="tog('duck')"></button></div>
   </div>
+  <h2>Saúde</h2>
+  <div class="card">
+    <div class="small" id="saudeTx"></div>
+    <div class="f2" style="margin-top:12px"><button class="btn g" onclick="onb(2)">Refazer avaliação</button><button class="btn g" onclick="openFood('voce')">Alimentação</button></div>
+    <button class="btn g w" style="margin-top:10px" onclick="verRegras()">Regras de uso</button>
+  </div>
   <h2>Despertador da corrida</h2>
   <div class="card">
     <div class="sw" style="padding-top:0"><div><b>Despertador ligado</b><div class="mut small">O Coach te acorda com a música do app e fala com você</div></div><button class="tg" id="alOn" onclick="alToggle()"></button></div>
@@ -485,6 +497,8 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
   </div>
 </div>
 
+<div id="onb" style="position:fixed;inset:0;z-index:97;background:var(--bg);overflow-y:auto;display:none"><div id="onbBd" style="max-width:520px;margin:0 auto;padding:calc(20px + var(--st)) 18px calc(30px + var(--sb))"></div></div>
+<div class="sheet" id="shFood" onclick="if(event.target===this)closeSh(this)"><div class="bd" id="foodBd"></div></div>
 <div id="splash"><div class="lines"><i style="top:18%"></i><i style="top:34%;animation-delay:.5s"></i><i style="top:66%;animation-delay:.9s"></i><i style="top:82%;animation-delay:.3s"></i></div>
   <div class="dia"><b>GO</b></div>
   <h1 id="spName" style="font-size:54px;margin-top:40px">RITMO</h1>
@@ -550,7 +564,7 @@ function show(id){
   window.scrollTo(0,0);
   if(id==='go')initMap();
   if(id==='analise')renderAnalise();
-  if(id==='perfil'){fillProfile();renderAlarm()}
+  if(id==='perfil'){fillProfile();renderAlarm();renderSaude()}
   if(id==='home')renderHome();
   updPbar();
 }
@@ -572,7 +586,7 @@ function renderHome(){
   if(S.steps.d!==today()){S.steps={d:today(),n:0}}
   $('waterN').textContent=S.water.ml;$('waterBar').style.width=Math.min(100,S.water.ml/S.profile.water*100)+'%';
   $('waterS').textContent=`meta ${S.profile.water} ml · toque = +250`;
-  renderSteps();renderFrase();if(typeof renderCoach==='function')renderCoach();
+  renderSteps();renderFrase();if(typeof renderCoach==='function')renderCoach();if(typeof renderDica==='function')renderDica();
   const f=S.fav[0];$('radName').textContent=f?f.name:'Escolha sua rádio grátis';
   $('musName').textContent=tracks.length?tracks.length+' músicas salvas':'Suas músicas do celular';
   if(S.hr)$('hrS').textContent=S.hr+(hrDev?' · conectado':' · toque para conectar');
@@ -847,7 +861,8 @@ function chList(d){const f=1+d*0.035;const base=[W('polichinelo',30),W('crunch',
 window.startCh=d=>{if((d+1)%4===0){runWork({t:'Dia '+(d+1)+' · descanso ativo',l:WORK.total.l,ch:d,met:2.5});return}runWork({t:'Desafio · dia '+(d+1),l:chList(d),ch:d,met:7})};
 function openWork(k){const w=WORK[k];
   if(w.run){goMode('z2');return}
-  $('woBd').innerHTML=`<div class="sh-top"><h2 style="margin:0">${w.t}</h2><button class="ib" onclick="closeSh('shWo')">✕</button></div>
+  const alerta=(precisaMedico()||H('art'))&&/HIIT|avançada|Queima/.test(w.t)?`<div class="card" style="border:1px solid var(--red);background:#2a1515;margin-bottom:10px" ><b style="color:#ff9b9b">Atenção</b><div class="small">Treino de alta intensidade, com saltos. Pelo que você marcou na avaliação de saúde, prefira uma versão leve ou peça liberação médica antes.</div></div>`:'';
+  $('woBd').innerHTML=alerta+`<div class="sh-top"><h2 style="margin:0">${w.t}</h2><button class="ib" onclick="closeSh('shWo')">✕</button></div>
   <div class="mut">${w.d}</div>
   <div class="stats" style="margin-top:12px"><div class="st"><b>${Math.round(workTime(w.l)/60)}</b><span>minutos</span></div><div class="st"><b>${w.l.filter(x=>x.id!=='descanso').length}</b><span>exercícios</span></div><div class="st"><b>~${kcalWork(w.l,metOf(w))}</b><span>kcal</span></div></div>
   <div style="margin-top:10px">${w.l.filter(x=>x.id!=='descanso').filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).map(x=>`<div class="row"><div class="logo" style="color:${w.col}"><svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${FIG[EX[x.id][2]]}</svg></div><div class="tx"><b>${EX[x.id][0]}</b><span style="white-space:normal">${EX[x.id][1]}</span></div><span class="num mut">${x.s}s</span></div>`).join('')}</div>
@@ -958,6 +973,7 @@ function startFromHome(){show('go');goMode(S.plan5k<plan5k.length?'p5k':'free',1
 window.startFromHome=startFromHome;
 async function startRun(){
   if(!lastFix)toast('Aguardando GPS… vou começar e medir assim que tiver sinal');
+  if(H('dmMed'))say('Antes de começar: meça a glicose e leve um carboidrato rápido com você.');
   const cd=$('cd');cd.classList.add('on');for(const n of [3,2,1]){cd.textContent=n;beep(n===1?1200:800,.15);await new Promise(r=>setTimeout(r,900))}cd.classList.remove('on');
   run={started:true,t:Date.now(),acc:0,seg0:Date.now(),dist:0,track:[[]],pts:[],vs:[],splits:[],hrs:[],prev:null,auto:false,manual:false,segI:null,mode:gmode};
   if(lastFix&&lastFix.acc<=40&&Date.now()-lastFix.t<10000){run.track[0].push(lastFix.pt);run.prev={pt:lastFix.pt,t:lastFix.t}}
@@ -1199,6 +1215,7 @@ function planoDoDia(){
   const ranToday=S.runs.some(r=>dkey(r.t)===today()),woToday=S.wo.some(w=>dkey(w.t)===today());
   const ranYest=S.runs.some(r=>daysSince(r.t)===1);
   const rot=['run','cal1','run','barriga','run','forca','lombar'][new Date().getDay()];
+  if(precisaMedico()&&!ranToday&&rot!=='lombar')return{k:new Date().getDay()%2?'run':'cal2',why:'Treino leve até a liberação do médico: caminhada com trotes curtos ou calistenia iniciante.'};
   if(ranToday)return{k:'pos',why:'Você já correu hoje. Agora é soltar o corpo para não ter dor amanhã.'};
   if(chuva())return{k:rot==='lombar'?'lombar':'cal1',why:'Está chovendo. Hoje o treino é em casa, sem equipamento.'};
   if(rot==='run'&&ranYest&&daysSince(S.runs[0]&&S.runs[0].t)===1&&S.runs.filter(r=>daysSince(r.t)<=2).length>=2)return{k:'pernasLeves',why:'Você correu dois dias seguidos. Hoje é recuperação ativa.'};
@@ -1216,6 +1233,7 @@ function coachMsg(){
     voz=`Olá${n?', '+n:''}, tudo bem? Está preparado para a nossa corrida?${clima} Vamos começar com um alongamento primeiro. Bora, não se atrase!`;act=[['Alongar agora',"openWork('pre')"],['Ir para o GO','startFromHome()']]}
   else if(ds>=3&&lastAct()){txt=`${n?n+', f':'F'}az ${ds} dias que você não treina. Sem culpa: preparei ${p.k==='run'?'uma corrida leve':'um treino curto em casa'} para recomeçar.`;voz=txt;act=[['Começar',"doPlano()"]]}
   else if(p.k!=='run'&&chuva()){txt=`Está chovendo${n?', '+n:''}. Sem problema: preparei uma calistenia em casa, sem equipamento. Vamos lá?`;voz=txt;act=[['Ver o treino',"doPlano()"]]}
+  else if((H('pre')||H('dm'))&&(h===13||h===20)){txt=`${n?n+', u':'U'}ma caminhada leve de 10 minutos depois da refeição ajuda a controlar a glicose. Bora?`;voz=txt;act=[['Caminhar com GPS','startFromHome()']]}
   else if(h>=14&&S.water.ml<S.profile.water*.4){txt=`Você tomou só ${S.water.ml} ml de água hoje. Bebe um copo agora: músculo hidratado rende mais.`;voz=txt;act=[['+250 ml','addWater(250);renderCoach()']]}
   else if(h>=16&&stepOn&&S.steps.n<S.profile.steps*.35){txt=`Só ${S.steps.n} passos até agora. Que tal 10 minutos de caminhada?`;voz=txt;act=[['Caminhar com GPS','startFromHome()']]}
   else if(h>=21){txt=`Antes de dormir, 6 minutos para soltar a lombar e as pernas. Você acorda sem dor.`;voz=`${saud()}${n?', '+n:''}. ${txt}`;act=[['Relaxar a coluna',"openWork('lombar')"]]}
@@ -1267,10 +1285,132 @@ window.alSetT=v=>{if(v){S.alarm.time=v;S.alarm.last='';save();toast('Despertador
 window.togIntro=()=>{S.profile.intro=S.profile.intro===false;save();renderAlarm()};
 window.togSit=()=>{S.profile.sit=S.profile.sit===false;save();renderAlarm()};
 
+/* ======================= CADASTRO, SAÚDE E REGRAS DE USO ======================= */
+const TERMS_V=1;
+const REGRAS=[
+ ['Não substitui o médico','O app dá orientações gerais de treino e alimentação. Ele não faz diagnóstico nem substitui médico, nutricionista ou educador físico. Siga sempre a orientação de quem cuida de você.'],
+ ['Avaliação antes de começar','Se você marcou alguma condição de saúde, tem mais de 45 anos e está parado, ou nunca fez exercício, passe no médico antes de treinos fortes. Comece por caminhadas.'],
+ ['Pare na hora se sentir','Dor ou aperto no peito, falta de ar forte, tontura, desmaio, coração disparado ou dor forte em alguma articulação. Pare o treino e procure atendimento. Emergência: SAMU 192.'],
+ ['Segurança na rua','Atenção ao trânsito e às travessias. Use o fone em volume baixo para ouvir o que acontece em volta. À noite, use roupa clara ou refletiva. Prefira lugares movimentados e avise alguém do seu trajeto.'],
+ ['Celular e câmera','Olhe a tela e use a câmera com você parado, em lugar seguro. Não fotografe nem filme outras pessoas sem permissão.'],
+ ['Seus dados','Perfil, saúde, corridas e músicas ficam guardados só no seu celular. O app não envia seus dados de saúde para ninguém. A localização serve só para o GPS, o mapa e o clima: para o clima e a cidade, as coordenadas vão para serviços gratuitos (Open-Meteo e BigDataCloud). Faça backup, porque se limpar o navegador os dados somem.'],
+ ['Conteúdo de terceiros','As rádios vêm de um diretório aberto (Radio Browser) e pertencem às emissoras. As músicas da playlist são as do seu próprio celular. O mapa é do OpenStreetMap.'],
+ ['Estimativas','Distância, ritmo, calorias, passos e frequência cardíaca são estimativas e podem variar com o GPS e os sensores do celular.'],
+ ['Idade','Uso por maiores de 18 anos. Menores, só com um responsável acompanhando.'],
+ ['Responsabilidade','O app é gratuito e pode mudar com o tempo. Ao usar, você concorda em praticar as atividades com bom senso e dentro dos seus limites.']];
+const COND=[['pre','Pré-diabetes (glicose alterada)'],['dm','Diabetes'],['dmMed','Uso insulina ou remédio para baixar a glicose'],['has','Pressão alta'],['col','Colesterol ou triglicerídeos altos'],['card','Problema no coração, dor no peito ou desmaio'],['art','Dor no joelho, quadril ou coluna'],['resp','Asma ou falta de ar frequente'],['gast','Gastrite ou refluxo'],['renal','Doença nos rins'],['gest','Gravidez']];
+S.health=S.health||{};
+const H=k=>!!(S.health&&S.health[k]);
+const precisaMedico=()=>H('card')||H('dmMed')||H('renal')||H('gest')||H('resp')&&H('card')||(S.profile.age>=45&&(H('dm')||H('has')||H('col')));
+function regrasHTML(){return REGRAS.map((r,i)=>`<div class="row" style="align-items:flex-start"><div class="logo" style="color:var(--acc)">${i+1}</div><div class="tx"><b style="white-space:normal">${r[0]}</b><span style="white-space:normal">${r[1]}</span></div></div>`).join('')}
+let onbStep=0;
+function onb(step){onbStep=step;const b=$('onbBd'),p=S.profile;$('onb').classList.add('on');
+  const dots=`<div style="display:flex;gap:6px;margin-bottom:14px">${[0,1,2,3].map(i=>`<i style="flex:1;height:4px;border-radius:2px;background:${i<=step?'var(--acc)':'var(--card2)'}"></i>`).join('')}</div>`;
+  if(step===0)b.innerHTML=dots+`<h1>Regras de uso</h1><div class="mut small" style="margin:4px 0 8px">Leia com atenção antes de começar.</div><div class="card" style="padding:4px 14px">${regrasHTML()}</div>
+    <label class="sw" style="cursor:pointer"><span><b>Li e aceito as regras de uso</b></span><input type="checkbox" id="onbOk" style="width:26px;height:26px"></label>
+    <button class="btn w" onclick="if(!$('onbOk').checked){toast('Marque que leu e aceita as regras');return}S.terms={v:TERMS_V,t:Date.now()};save();onb(1)">Aceitar e continuar</button>`;
+  if(step===1)b.innerHTML=dots+`<h1>Seu cadastro</h1><div class="mut small">Com isso o app calcula calorias, batimentos e monta seus treinos.</div>
+    <div class="fld"><label>Nome</label><input id="oN" value="${esc(p.name)}" autocomplete="name"></div>
+    <div class="f2"><div class="fld"><label>Idade</label><input id="oA" type="number" inputmode="numeric" value="${p.age||''}"></div><div class="fld"><label>Sexo</label><select id="oS"><option value="m">Masculino</option><option value="f" ${p.sex==='f'?'selected':''}>Feminino</option></select></div>
+    <div class="fld"><label>Peso (kg)</label><input id="oW" type="number" inputmode="decimal" step="0.1" value="${p.w||''}"></div><div class="fld"><label>Altura (cm)</label><input id="oH" type="number" inputmode="numeric" value="${p.h||''}"></div></div>
+    <div class="fld"><label>Seu objetivo principal</label><select id="oG">${[['emag','Emagrecer com saúde'],['corrida','Correr melhor e mais longe'],['saude','Cuidar da saúde e ter disposição'],['forca','Ganhar força e firmeza']].map(([v,t])=>`<option value="${v}" ${p.goalType===v?'selected':''}>${t}</option>`).join('')}</select></div>
+    <button class="btn w" style="margin-top:16px" onclick="onbSave1()">Continuar</button>`;
+  if(step===2)b.innerHTML=dots+`<h1>Sua saúde</h1><div class="mut small">Marque o que você tem. Isso fica só no seu celular e serve para adaptar as dicas de alimentação e os treinos.</div>
+    <div class="card" style="padding:4px 14px;margin-top:12px">${COND.map(([k,t])=>`<label class="sw" style="cursor:pointer;padding:12px 0"><span>${t}</span><input type="checkbox" data-h="${k}" ${H(k)?'checked':''} style="width:26px;height:26px;flex:none"></label>`).join('')}
+    <label class="sw" style="cursor:pointer;padding:12px 0;border:0"><span><b>Nenhuma dessas</b></span><input type="checkbox" id="oNone" ${S.health.done&&!COND.some(c=>H(c[0]))?'checked':''} style="width:26px;height:26px;flex:none" onchange="if(this.checked)document.querySelectorAll('[data-h]').forEach(x=>x.checked=false)"></label></div>
+    <button class="btn w" style="margin-top:14px" onclick="onbSave2()">Ver minha avaliação</button>`;
+  if(step===3){const imc=p.w/((p.h/100)**2),cs=COND.filter(c=>H(c[0])).map(c=>c[1]);
+    b.innerHTML=dots+`<h1>Sua avaliação</h1>
+    <div class="stats" style="margin-top:10px"><div class="st"><b>${isFinite(imc)?imc.toFixed(1).replace('.',','):'--'}</b><span>IMC</span></div><div class="st"><b>${p.age?Math.round(208-0.7*p.age):'--'}</b><span>FC máx.</span></div><div class="st"><b>${p.age?Math.round((208-0.7*p.age)*.6)+'–'+Math.round((208-0.7*p.age)*.7):'--'}</b><span>Zona 2 (bpm)</span></div></div>
+    ${precisaMedico()?`<div class="card" style="margin-top:12px;border:1px solid var(--red);background:#2a1515"><b style="color:#ff9b9b">Antes de treinar forte, passe no médico</b><div class="small" style="margin-top:6px">Pelo que você marcou, o ideal é ter liberação médica antes de corridas e treinos intensos. Até lá, o app vai te sugerir caminhadas, alongamentos e treinos leves.</div></div>`:''}
+    <div class="card" style="margin-top:12px"><b>O que o app vai fazer por você</b><div class="small" style="margin-top:8px;line-height:1.5">
+    ${cs.length?'• Condições consideradas: '+esc(cs.join(', '))+'.<br>':''}
+    • Dicas de alimentação escolhidas para o seu caso, uma por dia.<br>
+    ${H('pre')||H('dm')?'• Lembrete de caminhar 10 minutos depois do almoço e do jantar, para ajudar a controlar a glicose.<br>':''}
+    ${H('dmMed')?'• Aviso antes de cada corrida para medir a glicose e levar um carboidrato rápido.<br>':''}
+    ${H('art')?'• Mais alongamento, mobilidade e fortalecimento, com menos saltos.<br>':''}
+    ${imc>=30?'• Começo com caminhada e corrida intervalada, que protege as articulações.<br>':''}
+    • Coach diário com treino, água, passos e coluna.</div></div>
+    <div class="mut small" style="margin-top:10px">Você pode refazer esta avaliação quando quiser em Perfil › Saúde.</div>
+    <button class="btn w" style="margin-top:14px" onclick="onbEnd()">Começar a usar</button>`}
+  $('onb').scrollTop=0}
+window.onb=onb;
+window.onbSave1=()=>{const p=S.profile,n=(v,d)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>0?v:d};const nm=$('oN').value.trim();if(!nm){toast('Coloque seu nome');return}
+  p.name=nm;p.age=Math.round(n($('oA').value,0))||null;p.sex=$('oS').value;p.w=n($('oW').value,p.w);p.h=n($('oH').value,p.h);p.goalType=$('oG').value;if(!p.age){toast('Coloque sua idade');return}save();onb(2)};
+window.onbSave2=()=>{const h={done:true,t:Date.now()};document.querySelectorAll('[data-h]').forEach(x=>{if(x.checked)h[x.dataset.h]=true});if(h.dmMed)h.dm=h.dm||!h.pre;
+  if(!$('oNone').checked&&!COND.some(c=>h[c[0]])){toast('Marque as condições ou “Nenhuma dessas”');return}S.health=h;save();onb(3)};
+window.onbEnd=()=>{$('onb').classList.remove('on');renderHome();fillProfile&&cur==='perfil'&&fillProfile();splash()};
+window.verRegras=()=>{$('woBd').innerHTML=`<div class="sh-top"><h2 style="margin:0">Regras de uso</h2><button class="ib" onclick="closeSh('shWo')">✕</button></div><div class="card" style="padding:4px 14px">${regrasHTML()}</div><div class="mut small" style="margin-top:10px">Aceitas em ${S.terms?new Date(S.terms.t).toLocaleDateString('pt-BR'):'—'}.</div>`;$('shWo').classList.add('on')};
+
+/* ======================= ALIMENTAÇÃO ======================= */
+const FOOD={
+ base:['Para todos',[
+  ['A regra de ouro','Prefira comida de verdade: arroz, feijão, ovos, carnes, frutas, verduras e legumes. Deixe para raramente salgadinhos, biscoitos recheados, refrigerantes, embutidos e congelados prontos.'],
+  ['Monte o prato certo','Metade do prato com salada e legumes, um quarto com arroz, feijão, mandioca ou batata, e um quarto com proteína: ovo, frango, peixe ou carne magra.'],
+  ['Feijão todo dia','Arroz com feijão é uma dupla completa: tem fibra, proteína e dá saciedade. Varie com lentilha, grão-de-bico e ervilha.'],
+  ['Coma devagar','Mastigue bem e coma sem a tela na frente. O corpo leva uns 20 minutos para avisar que está satisfeito.'],
+  ['Lanche inteligente','Na fome entre as refeições: fruta, um punhado de castanhas, iogurte natural, ovo cozido ou pipoca feita em casa.'],
+  ['Leia os rótulos','Se a lista de ingredientes é longa e tem nomes que você não usaria na cozinha, é ultraprocessado. Quanto menos ingredientes, melhor.'],
+  ['Cozinhe mais','Cozinhar em casa, mesmo coisas simples, é o jeito mais fácil de comer bem. Faça porções a mais e congele para os dias corridos.']]],
+ emag:['Emagrecer com saúde',[
+  ['Sem dieta maluca','Perder peso devagar e de vez é melhor do que perder rápido e recuperar. Corte o excesso, não as refeições.'],
+  ['Proteína em toda refeição','Ovo no café, frango ou feijão no almoço, peixe ou carne magra no jantar. A proteína segura a fome e protege os músculos enquanto você emagrece.'],
+  ['Cuidado com o que se bebe','Refrigerante, suco de caixinha, chá pronto e bebida alcoólica têm muitas calorias e quase não matam a fome. Troque por água, água com limão ou chá sem açúcar.'],
+  ['Fibra é sua aliada','Salada no começo do almoço e do jantar, fruta com casca e legumes enchem o estômago com poucas calorias.'],
+  ['Durma bem','Dormir pouco aumenta a fome e a vontade de doce no dia seguinte. Tente dormir de 7 a 8 horas.'],
+  ['Constância vence perfeição','Errou numa refeição? A próxima já é uma nova chance. Não compense pulando refeições: isso costuma dar mais fome depois.'],
+  ['Pequenas metas','Perder uma pequena parte do peso, cerca de 5%, já melhora a glicose, a pressão e o colesterol. Comemore cada etapa.']]],
+ glic:['Glicose (pré-diabetes e diabetes)',[
+  ['Nunca carboidrato sozinho','Junte o carboidrato com fibra e proteína: arroz com feijão e salada, pão integral com ovo, fruta com castanhas. A glicose sobe mais devagar.'],
+  ['Fruta inteira, não suco','A fruta inteira tem fibra e sobe menos a glicose do que o suco. Prefira uma fruta por vez, de preferência depois de uma refeição.'],
+  ['Integral sempre que puder','Troque pão branco, arroz branco e massa comum por versões integrais, aveia, feijões e raízes cozidas com casca.'],
+  ['Caminhe depois de comer','Uma caminhada leve de 10 a 15 minutos depois do almoço e do jantar ajuda o corpo a usar a glicose.'],
+  ['Corte o açúcar escondido','Açúcar aparece como xarope, glicose, maltodextrina, mel e açúcar mascavo. Refrigerante e doce no dia a dia são os primeiros a sair.'],
+  ['O peso faz diferença','Para quem tem pré-diabetes, perder um pouco de peso e se exercitar com regularidade reduz muito a chance de virar diabetes.'],
+  ['Se usa remédio ou insulina','Meça a glicose antes e depois do treino, não treine em jejum longo e leve um carboidrato rápido. Tremor, suor frio, tontura ou confusão podem ser hipoglicemia: pare, coma ou beba algo doce e siga a orientação do seu médico.']]],
+ has:['Pressão alta',[
+  ['Menos sal, mais sabor','Tempere com alho, cebola, ervas, limão, pimenta e cheiro-verde. Tire o saleiro da mesa.'],
+  ['O sal escondido','Embutidos (salsicha, presunto, salame), enlatados, temperos prontos em cubo ou sachê, macarrão instantâneo e salgadinhos têm muito sódio.'],
+  ['Frutas e verduras todo dia','Banana, laranja, folhas verdes e feijão ajudam a controlar a pressão. Se você tem doença nos rins, confirme com o médico antes de aumentar.'],
+  ['Álcool com moderação','Bebida alcoólica sobe a pressão. Quanto menos, melhor.'],
+  ['Exercício abaixa a pressão','Caminhada e corrida leve frequentes ajudam a baixar a pressão. Meça a pressão regularmente e não pare o remédio por conta própria.']]],
+ col:['Colesterol e triglicerídeos',[
+  ['Gordura boa','Azeite, abacate, castanhas, amendoim e peixes como sardinha são ótimas escolhas, com moderação.'],
+  ['Fibra que limpa','Aveia, feijões, maçã com casca e legumes ajudam a baixar o colesterol ruim.'],
+  ['Menos fritura e ultraprocessado','Frituras, salgados, biscoitos recheados e fast food aumentam o colesterol ruim. Prefira assado, cozido ou grelhado.'],
+  ['Triglicerídeos e doce','Doce, refrigerante, farinha branca e álcool aumentam os triglicerídeos. Reduzir esses itens e se exercitar costuma melhorar bastante.']]],
+ gast:['Estômago (gastrite e refluxo)',[
+  ['Pratos menores','Coma porções menores, mais vezes ao dia, e mastigue bem.'],
+  ['Espere antes de deitar','Depois de comer, espere de 2 a 3 horas antes de deitar.'],
+  ['Corra com o estômago leve','Faça a última refeição maior pelo menos 2 horas antes da corrida. Se algo piorar seus sintomas, como café, fritura, álcool ou alimentos muito ácidos, reduza.']]],
+ corrida:['Comer para correr',[
+  ['Antes de correr','De 1 a 2 horas antes, um lanche leve: banana com aveia, pão com ovo ou iogurte com fruta. Corrida curta e leve logo cedo pode ser feita só com água, desde que você se sinta bem.'],
+  ['Depois de correr','Na refeição seguinte, junte proteína e carboidrato: ovos com pão, arroz, feijão e frango, ou iogurte com fruta.'],
+  ['Hidratação','Beba água ao longo do dia. Em dias quentes ou em treinos com mais de uma hora, leve água. Urina clara é sinal de que você está bem hidratado.'],
+  ['Calor e suor','Suou muito? Além da água, uma fruta e uma refeição com um pouco de sal repõem o que se perdeu.']]],
+ renal:['Rins',[['Siga o nefrologista','Com doença nos rins, sal, proteína, potássio e até a quantidade de água podem precisar de ajuste. Use as dicas gerais do app só com a liberação do seu médico ou nutricionista.']]],
+ gest:['Gravidez',[['Pré-natal em primeiro lugar','Na gravidez não é hora de dieta para emagrecer. Siga a orientação do pré-natal e treine só o que for liberado.']]]
+};
+function foodKeys(){const k=[];if(H('pre')||H('dm'))k.push('glic');if(H('has'))k.push('has');if(H('col'))k.push('col');if(H('gast'))k.push('gast');if(H('renal'))k.push('renal');if(H('gest'))k.push('gest');
+  const imc=S.profile.w/((S.profile.h/100)**2);if(S.profile.goalType==='emag'||imc>=25)k.push('emag');k.push('corrida','base');return[...new Set(k)]}
+function dicaHoje(){const ks=foodKeys().filter(k=>k!=='renal'&&k!=='gest'),pool=ks.flatMap(k=>FOOD[k][1].map(t=>[k,...t]));return pool[doy()%pool.length]}
+function renderDica(){const d=dicaHoje();if(!d)return;$('dicaCat').textContent=FOOD[d[0]][0];$('dicaT').textContent=d[1];$('dicaTx').textContent=d[2]}
+let foodTab='voce';
+function openFood(t){if(t)foodTab=t;const ks=foodKeys(),tabs=[['voce','Para você'],...Object.keys(FOOD).filter(k=>k!=='renal'&&k!=='gest').map(k=>[k,FOOD[k][0]])];
+  const show=foodTab==='voce'?ks:[foodTab];
+  $('foodBd').innerHTML=`<div class="sh-top"><h2 style="margin:0">Alimentação</h2><button class="ib" onclick="closeSh('shFood')">✕</button></div>
+  <div class="mut small">Dicas gerais baseadas no Guia Alimentar para a População Brasileira e nas diretrizes da Sociedade Brasileira de Diabetes. Não substituem a consulta com um nutricionista ou médico.</div>
+  <div class="tabs" style="margin-top:10px">${tabs.map(([k,t])=>`<button class="tab ${foodTab===k?'on':''}" onclick="openFood('${k}')">${t}</button>`).join('')}</div>
+  ${foodTab==='voce'&&!S.health.done?`<div class="card" style="margin-top:10px">Faça a avaliação de saúde para receber dicas sob medida. <button class="btn" style="margin-top:8px;min-height:40px" onclick="closeSh('shFood');onb(2)">Fazer avaliação</button></div>`:''}
+  ${show.map(k=>`<h2>${FOOD[k][0]}</h2>`+FOOD[k][1].map(([t,x])=>`<div class="card" style="margin-top:8px;padding:12px 14px"><b>${t}</b><div class="small" style="margin-top:4px;color:#cfd8d3;line-height:1.45">${x}</div></div>`).join('')).join('')}`;
+  $('shFood').classList.add('on');$('foodBd').scrollTop=0}
+window.openFood=openFood;
+function renderSaude(){const cs=COND.filter(c=>H(c[0])).map(c=>c[1]);$('saudeTx').innerHTML=S.health.done?(cs.length?cs.map(c=>`<span class="chip" style="margin-right:6px">${esc(c)}</span>`).join(''):'Nenhuma condição marcada.')+(precisaMedico()?'<div style="color:#ff9b9b;margin-top:8px">Recomendado: liberação médica antes de treinos intensos.</div>':''):'Avaliação ainda não feita.'}
+
 /* ======================= INÍCIO DO APP ======================= */
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 document.title=(S.profile.app||'RITMO')+' — Corrida, Rádio e Música';
-renderHome();renderPlano();loadTracks();updPbar();splash();checkAlarm();
+renderHome();renderPlano();loadTracks();updPbar();if(!S.terms||S.terms.v<TERMS_V||!S.health.done)onb(S.terms&&S.terms.v>=TERMS_V?1:0);else splash();checkAlarm();
 if(typeof DeviceMotionEvent!=='undefined'&&!DeviceMotionEvent.requestPermission)enableSteps.silent=true,window.addEventListener('devicemotion',onMotion),stepOn=true;
 if(!S.water.d)S.water={d:today(),ml:0};
 try{const c=JSON.parse(localStorage.getItem('ritmo_wx')||'null');if(c)paintWx(c)}catch(e){}
