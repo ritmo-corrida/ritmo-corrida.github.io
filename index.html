@@ -173,6 +173,7 @@ nav .go span.d b{transform:rotate(-45deg);color:#10160b;font:800 22px "Barlow Co
 #splash,#alarm,#night{position:fixed;inset:0;z-index:95;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px calc(24px) calc(24px + var(--sb));background:radial-gradient(120% 80% at 50% 30%,#1f3410 0%,#0c100f 60%)}
 #splash.on,#alarm.on,#night.on{display:flex}
 #onb.on{display:block!important}
+#login.on{display:block!important}
 #splash.out{opacity:0;transform:scale(1.08);transition:.6s}
 .dia{width:120px;height:120px;transform:rotate(45deg);background:var(--acc);border-radius:28px;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(198,255,74,.5);animation:pulse 1.6s ease-out infinite}
 .dia b{transform:rotate(-45deg);font:800 46px "Barlow Condensed";color:#10160b}
@@ -218,6 +219,7 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
   <div class="top">
     <div>
       <h1 id="appName">RITMO</h1>
+      <span class="famBadge" style="display:none;margin-top:4px;font-size:11px;letter-spacing:.3px;color:#10160b;background:linear-gradient(90deg,#ffd23f,#c6ff4a);border-radius:999px;padding:3px 10px"></span>
       <div class="mut small">Corrida · Rádio · Música</div>
     </div>
     <button class="ib" id="homeAv" onclick="show('perfil')" aria-label="Perfil" style="overflow:hidden;padding:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
@@ -380,6 +382,12 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
     <div class="sw"><div><b>Avisos no relógio ⌚</b><div class="mut small">O relógio vibra e mostra km, tempo e ritmo durante a corrida</div></div><button class="tg" id="tgWatch" onclick="togWatch()"></button></div>
     <div class="sw"><div><b>Baixar volume da música na voz</b><div class="mut small">A música abaixa quando o app fala</div></div><button class="tg" id="tgDuck" onclick="tog('duck')"></button></div>
   </div>
+  <h2>Sua conta</h2>
+  <div class="card">
+    <span class="famBadge" style="display:none;font-size:12px;color:#10160b;background:linear-gradient(90deg,#ffd23f,#c6ff4a);border-radius:999px;padding:4px 12px;margin-bottom:10px"></span>
+    <div class="small" id="acctTx"></div>
+    <button class="btn g w" style="margin-top:12px" onclick="logout()" id="acctBtn">Sair da conta</button>
+  </div>
   <h2>Saúde</h2>
   <div class="card">
     <div class="small" id="saudeTx"></div>
@@ -503,6 +511,20 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
   </div>
 </div>
 
+<div id="login" style="position:fixed;inset:0;z-index:98;display:none;background:radial-gradient(120% 80% at 50% 25%,#1f3410 0%,#0c100f 60%);overflow-y:auto">
+ <div style="max-width:420px;margin:0 auto;padding:calc(60px + var(--st)) 22px 40px;text-align:center">
+  <div class="dia" style="width:90px;height:90px;margin:0 auto;animation:none"><b style="font-size:34px">GO</b></div>
+  <h1 style="font-size:44px;margin-top:30px" id="lgName">RITMO</h1>
+  <div id="lgFam" style="display:none;margin:10px auto 0;font-size:13px;font-weight:700;color:#10160b;background:linear-gradient(90deg,#ffd23f,#c6ff4a);border-radius:999px;padding:5px 14px;width:max-content"></div>
+  <div style="text-align:left;margin-top:26px">
+   <div class="fld"><label>E-mail</label><input id="lgEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off"></div>
+   <div class="fld"><label>Senha</label><input id="lgPw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+  </div>
+  <button class="btn w" style="margin-top:18px;min-height:54px;font-size:18px" onclick="doLogin()">Entrar</button>
+  <div class="small" id="lgMsg" style="margin-top:12px;color:#ff9b9b;text-align:left"></div>
+  <button class="mut small" style="margin-top:14px;text-decoration:underline" onclick="forgotPw()">Esqueci a senha</button>
+ </div>
+</div>
 <div id="onb" style="position:fixed;inset:0;z-index:97;background:var(--bg);overflow-y:auto;display:none"><div id="onbBd" style="max-width:520px;margin:0 auto;padding:calc(20px + var(--st)) 18px calc(30px + var(--sb))"></div></div>
 <div class="sheet" id="shFood" onclick="if(event.target===this)closeSh(this)"><div class="bd" id="foodBd"></div></div>
 <div id="splash"><div class="lines"><i style="top:18%"></i><i style="top:34%;animation-delay:.5s"></i><i style="top:66%;animation-delay:.9s"></i><i style="top:82%;animation-delay:.3s"></i></div>
@@ -570,7 +592,7 @@ function show(id){
   window.scrollTo(0,0);
   if(id==='go')initMap();
   if(id==='analise')renderAnalise();
-  if(id==='perfil'){fillProfile();renderAlarm();renderSaude();updInst()}
+  if(id==='perfil'){fillProfile();renderAlarm();renderSaude();updInst();renderFam();$('acctTx').innerHTML=S.acct?`Conectado como <b>${esc(S.acct.email)}</b>. A conta fica salva neste celular.`:'Você ainda não tem login com e-mail e senha.';$('acctBtn').textContent=S.acct?'Sair da conta':'Criar login com e-mail e senha'}
   if(id==='home')renderHome();
   updPbar();
 }
@@ -1299,7 +1321,7 @@ const REGRAS=[
  ['Pare na hora se sentir','Dor ou aperto no peito, falta de ar forte, tontura, desmaio, coração disparado ou dor forte em alguma articulação. Pare o treino e procure atendimento. Emergência: SAMU 192.'],
  ['Segurança na rua','Atenção ao trânsito e às travessias. Use o fone em volume baixo para ouvir o que acontece em volta. À noite, use roupa clara ou refletiva. Prefira lugares movimentados e avise alguém do seu trajeto.'],
  ['Celular e câmera','Olhe a tela e use a câmera com você parado, em lugar seguro. Não fotografe nem filme outras pessoas sem permissão.'],
- ['Seus dados','Perfil, saúde, corridas e músicas ficam guardados só no seu celular. O app não envia seus dados de saúde para ninguém. A localização serve só para o GPS, o mapa e o clima: para o clima e a cidade, as coordenadas vão para serviços gratuitos (Open-Meteo e BigDataCloud). Faça backup, porque se limpar o navegador os dados somem.'],
+ ['Seus dados','Seu e-mail, sua senha (guardada embaralhada), perfil, saúde, corridas e músicas ficam guardados só no seu celular. O app não envia seus dados de saúde para ninguém. A localização serve só para o GPS, o mapa e o clima: para o clima e a cidade, as coordenadas vão para serviços gratuitos (Open-Meteo e BigDataCloud). Faça backup, porque se limpar o navegador os dados somem.'],
  ['Conteúdo de terceiros','As rádios vêm de um diretório aberto (Radio Browser) e pertencem às emissoras. As músicas da playlist são as do seu próprio celular. O mapa é do OpenStreetMap.'],
  ['Estimativas','Distância, ritmo, calorias, passos e frequência cardíaca são estimativas e podem variar com o GPS e os sensores do celular.'],
  ['Idade','Uso por maiores de 18 anos. Menores, só com um responsável acompanhando.'],
@@ -1315,10 +1337,11 @@ function onb(step){onbStep=step;const b=$('onbBd'),p=S.profile;$('onb').classLis
   if(step===0)b.innerHTML=dots+`<h1>Regras de uso</h1><div class="mut small" style="margin:4px 0 8px">Leia com atenção antes de começar.</div><div class="card" style="padding:4px 14px">${regrasHTML()}</div>
     <label class="sw" style="cursor:pointer"><span><b>Li e aceito as regras de uso</b></span><input type="checkbox" id="onbOk" style="width:26px;height:26px"></label>
     <button class="btn w" onclick="if(!$('onbOk').checked){toast('Marque que leu e aceita as regras');return}S.terms={v:TERMS_V,t:Date.now()};save();onb(1)">Aceitar e continuar</button>`;
-  if(step===1)b.innerHTML=dots+`<h1>Seu cadastro</h1><div class="mut small">Com isso o app calcula calorias, batimentos e monta seus treinos.</div>
+  if(step===1)b.innerHTML=dots+`${S.family?`<div style="display:inline-block;font-size:12px;font-weight:700;color:#10160b;background:linear-gradient(90deg,#ffd23f,#c6ff4a);border-radius:999px;padding:4px 12px;margin-bottom:10px">PLANO FAMÍLIA · ${esc(S.family.nome)} · acesso livre</div>`:''}<h1>Seu cadastro</h1><div class="mut small">Com isso o app calcula calorias, batimentos e monta seus treinos.</div>
+    ${S.acct?'':`<div class="fld"><label>E-mail</label><input id="oE" type="email" inputmode="email" autocomplete="username" autocapitalize="off"></div><div class="f2"><div class="fld"><label>Crie uma senha</label><input id="oP" type="password" autocomplete="new-password" placeholder="mínimo 6"></div><div class="fld"><label>Repita a senha</label><input id="oP2" type="password" autocomplete="new-password"></div></div>`}
     <div class="fld"><label>Nome</label><input id="oN" value="${esc(p.name)}" autocomplete="name"></div>
     <div class="f2"><div class="fld"><label>Idade</label><input id="oA" type="number" inputmode="numeric" value="${p.age||''}"></div><div class="fld"><label>Sexo</label><select id="oS"><option value="m">Masculino</option><option value="f" ${p.sex==='f'?'selected':''}>Feminino</option></select></div>
-    <div class="fld"><label>Peso (kg)</label><input id="oW" type="number" inputmode="decimal" step="0.1" value="${p.w||''}"></div><div class="fld"><label>Altura (cm)</label><input id="oH" type="number" inputmode="numeric" value="${p.h||''}"></div></div>
+    <div class="fld"><label>Peso (kg)</label><input id="oW" type="number" inputmode="decimal" step="0.1" value="${p.name?p.w:''}" placeholder="ex.: 70"></div><div class="fld"><label>Altura (cm)</label><input id="oH" type="number" inputmode="numeric" value="${p.name?p.h:''}" placeholder="ex.: 170"></div></div>
     <div class="fld"><label>Seu objetivo principal</label><select id="oG">${[['emag','Emagrecer com saúde'],['corrida','Correr melhor e mais longe'],['saude','Cuidar da saúde e ter disposição'],['forca','Ganhar força e firmeza']].map(([v,t])=>`<option value="${v}" ${p.goalType===v?'selected':''}>${t}</option>`).join('')}</select></div>
     <button class="btn w" style="margin-top:16px" onclick="onbSave1()">Continuar</button>`;
   if(step===2)b.innerHTML=dots+`<h1>Sua saúde</h1><div class="mut small">Marque o que você tem. Isso fica só no seu celular e serve para adaptar as dicas de alimentação e os treinos.</div>
@@ -1341,8 +1364,10 @@ function onb(step){onbStep=step;const b=$('onbBd'),p=S.profile;$('onb').classLis
     <button class="btn w" style="margin-top:14px" onclick="onbEnd()">Começar a usar</button>`}
   $('onb').scrollTop=0}
 window.onb=onb;
-window.onbSave1=()=>{const p=S.profile,n=(v,d)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>0?v:d};const nm=$('oN').value.trim();if(!nm){toast('Coloque seu nome');return}
-  p.name=nm;p.age=Math.round(n($('oA').value,0))||null;p.sex=$('oS').value;p.w=n($('oW').value,p.w);p.h=n($('oH').value,p.h);p.goalType=$('oG').value;if(!p.age){toast('Coloque sua idade');return}save();onb(2)};
+window.onbSave1=async()=>{const p=S.profile,n=(v,d)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>0?v:d};const nm=$('oN').value.trim();if(!nm){toast('Coloque seu nome');return}
+  if(!S.acct){const em=$('oE').value.trim().toLowerCase(),pw=$('oP').value;if(!emailOk(em)){toast('Coloque um e-mail válido');return}if(pw.length<6){toast('A senha precisa ter pelo menos 6 caracteres');return}if(pw!==$('oP2').value){toast('As senhas não são iguais');return}
+    const salt=crypto.getRandomValues(new Uint32Array(2)).join('');S.acct={email:em,salt,hash:await hashPw(pw,salt),t:Date.now()};S.logged=true}
+  p.name=nm;p.age=Math.round(n($('oA').value,0))||null;p.sex=$('oS').value;p.w=n($('oW').value,p.w);p.h=n($('oH').value,p.h);p.goalType=$('oG').value;if(!p.age){toast('Coloque sua idade');return}if(!$('oW').value||!$('oH').value){toast('Coloque seu peso e sua altura');return}save();onb(2)};
 window.onbSave2=()=>{const h={done:true,t:Date.now()};document.querySelectorAll('[data-h]').forEach(x=>{if(x.checked)h[x.dataset.h]=true});if(h.dmMed)h.dm=h.dm||!h.pre;
   if(!$('oNone').checked&&!COND.some(c=>h[c[0]])){toast('Marque as condições ou “Nenhuma dessas”');return}S.health=h;save();onb(3)};
 window.onbEnd=()=>{$('onb').classList.remove('on');renderHome();fillProfile&&cur==='perfil'&&fillProfile();splash()};
@@ -1446,10 +1471,26 @@ window.openShareApp=async()=>{
   <div class="mut small" style="margin-top:10px">Cada pessoa faz o próprio cadastro. Os dados de cada um ficam só no celular dele.</div>`;$('shWo').classList.add('on');
   try{await loadQR();const q=qrcode(0,'M');q.addData(APPURL);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});const sv=$('qrBox').querySelector('svg');if(sv){sv.style.width='100%';sv.style.height='100%'}}catch(e){$('qrBox').textContent='Sem internet para gerar o QR code. Use o link.'}};
 
+/* ======================= PLANO FAMÍLIA + CONTA (e-mail e senha) ======================= */
+const FAMILIAS={kenny:'Família Kenny'};
+(()=>{try{const f=new URLSearchParams(location.search).get('familia');if(f&&FAMILIAS[f.toLowerCase()]&&(!S.family||S.family.id!==f.toLowerCase())){S.family={id:f.toLowerCase(),nome:FAMILIAS[f.toLowerCase()],t:Date.now()};save()}}catch(e){}})();
+async function hashPw(pw,salt){const d=new TextEncoder().encode(salt+'|'+pw);const h=await crypto.subtle.digest('SHA-256',d);return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+function renderFam(){const f=S.family;document.querySelectorAll('.famBadge').forEach(el=>{el.style.display=f?'inline-flex':'none';el.innerHTML=f?`<b>PLANO FAMÍLIA</b>&nbsp;·&nbsp;${esc(f.nome)}&nbsp;·&nbsp;acesso livre`:''})}
+function showLogin(){$('login').classList.add('on');$('lgName').textContent=S.profile.app||'RITMO';$('lgEmail').value=S.acct?S.acct.email:'';$('lgPw').value='';$('lgMsg').textContent='';$('lgFam').style.display=S.family?'block':'none';if(S.family)$('lgFam').textContent='Plano Família · '+S.family.nome}
+window.doLogin=async()=>{const e=$('lgEmail').value.trim().toLowerCase(),p=$('lgPw').value;if(!S.acct)return;
+  if(e!==S.acct.email||await hashPw(p,S.acct.salt)!==S.acct.hash){$('lgMsg').textContent='E-mail ou senha não conferem.';return}
+  S.logged=true;save();$('login').classList.remove('on');renderHome();splash()};
+window.forgotPw=()=>{$('lgMsg').innerHTML=`Sua conta fica só neste celular, por isso não dá para mandar e-mail de recuperação. Para criar uma senha nova, confirme o e-mail cadastrado acima e toque em <a href="#" onclick="resetPw();return false" style="color:var(--acc)">Criar senha nova</a>.`};
+window.resetPw=async()=>{const e=$('lgEmail').value.trim().toLowerCase();if(e!==S.acct.email){$('lgMsg').textContent='Esse não é o e-mail cadastrado neste celular.';return}
+  const np=$('lgPw').value;if(np.length<6){$('lgMsg').textContent='Digite a senha nova (mínimo 6 caracteres) no campo Senha e toque de novo em Criar senha nova.';return}
+  S.acct.salt=crypto.getRandomValues(new Uint32Array(2)).join('');S.acct.hash=await hashPw(np,S.acct.salt);S.logged=true;save();$('login').classList.remove('on');toast('Senha nova criada');renderHome()};
+window.logout=()=>{if(!S.acct){onb(1);return}S.logged=false;save();showLogin()};
+
 /* ======================= INÍCIO DO APP ======================= */
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 document.title=(S.profile.app||'RITMO')+' — Corrida, Rádio e Música';
-renderHome();renderPlano();loadTracks();updPbar();updInst();if(!S.terms||S.terms.v<TERMS_V||!S.health.done)onb(S.terms&&S.terms.v>=TERMS_V?1:0);else splash();checkAlarm();
+renderHome();renderPlano();loadTracks();updPbar();updInst();renderFam();if(!S.terms||S.terms.v<TERMS_V||!S.health.done)onb(S.terms&&S.terms.v>=TERMS_V?1:0);else if(S.acct&&!S.logged)showLogin();else splash();checkAlarm();
 if(typeof DeviceMotionEvent!=='undefined'&&!DeviceMotionEvent.requestPermission)enableSteps.silent=true,window.addEventListener('devicemotion',onMotion),stepOn=true;
 if(!S.water.d)S.water={d:today(),ml:0};
 try{const c=JSON.parse(localStorage.getItem('ritmo_wx')||'null');if(c)paintWx(c)}catch(e){}
