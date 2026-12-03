@@ -315,6 +315,10 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
       <div><b id="gPace">--:--</b><span>ritmo /km</span></div>
       <div><b id="gKcal">0</b><span>kcal</span></div>
     </div>
+    <div id="estBar" style="display:none;gap:10px;margin-top:10px">
+      <div class="card" style="flex:1;padding:8px 10px;text-align:center"><div class="mut small">velocidade km/h</div><div style="display:flex;align-items:center;justify-content:space-between"><button class="pb" onclick="estAdj('s',-0.1)">−</button><b class="num" style="font-size:30px" id="estSpd">5,0</b><button class="pb" onclick="estAdj('s',0.1)">+</button></div></div>
+      <div class="card" style="flex:1;padding:8px 10px;text-align:center"><div class="mut small">inclinação %</div><div style="display:flex;align-items:center;justify-content:space-between"><button class="pb" onclick="estAdj('i',-1)">−</button><b class="num" style="font-size:30px" id="estInc">1</b><button class="pb" onclick="estAdj('i',1)">+</button></div></div>
+    </div>
     <div class="seg" id="gSeg"><span class="mut small" id="gSegN">Intervalo</span><b id="gSegT">Corra</b><span class="num" style="font-size:22px" id="gSegR">0:00</span></div>
   </div>
   <div id="map"></div>
@@ -851,7 +855,7 @@ const WORK={
  pernasLeves:{t:'Pernas leves (recuperação)',c:'Coluna e dores',lvl:'Fácil',col:'#9be21f',fig:'floor',l:[W('isquio',60),W('quadriceps',60),W('panturrilha',60),W('pombo',60),W('borboleta',40),W('joelhosPeito',40)],d:'Para o dia seguinte de uma corrida: tira o peso das pernas.'},
  pernas:{t:'Membros inferiores 12 min',c:'Força',lvl:'Fácil',col:'#3fd6c4',fig:'lunge',l:rep([W('agach',40),W('ponte',40),W('afundo',40),W('elevPant',40)],3,15),d:'Base para iniciantes, sem equipamento.'}
 };
-const CATS=['Corrida','Calistenia','Coluna e dores','Alongamento','Emagrecer','Barriga','Força','Desafio 30 dias'];
+const CATS=['Corrida','Caminhada','Calistenia','Coluna e dores','Alongamento','Emagrecer','Barriga','Força','Desafio 30 dias'];
 const metOf=w=>/Alongamento|Coluna/.test(w.c)?2.5:w.c==='Força'?5:w.c==='Calistenia'?6:7;
 let pcat='Corrida';
 function workTime(l){return l.reduce((a,b)=>a+b.s,0)}
@@ -860,7 +864,10 @@ function art(w){return `<div class="art" style="background:${w.col}22"><svg view
 function renderPlano(){
   $('ptabs').innerHTML=CATS.map(c=>`<button class="tab ${c===pcat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join('');
   let h='';
-  if(pcat==='Corrida'){
+  if(pcat==='Caminhada'){
+    h+=`<div class="hero" style="background:linear-gradient(135deg,#123048,#0b1620)"><div class="mut small" style="color:#9cc8f0">BAIXO IMPACTO</div><div class="big">Caminhar também emagrece</div><div class="small" style="margin:6px 0 4px;color:#d3e4f2">Na rua, o GPS mede tudo. Na esteira, o app guia velocidade e inclinação por voz e calcula a distância.</div></div>`;
+    ['Rua','Esteira'].forEach(o=>{h+=`<h2>${o==='Rua'?'Ao ar livre':'Na esteira'}</h2>`+(o==='Rua'?`<button class="wk" onclick="goMode('walkfree')"><div class="art" style="background:#5aa8ff22"><svg viewBox="0 0 64 64" fill="none" stroke="#5aa8ff" stroke-width="3.5" stroke-linecap="round">${FIG.stand}</svg></div><div style="flex:1"><h3>Caminhada livre</h3><div class="meta">Sem tempo definido · GPS</div><span class="chip">Rua</span></div></button>`:'')+Object.entries(WALKS).filter(([k,w])=>w.onde===o).map(([k,w])=>`<button class="wk" onclick="goWalk('${k}')"><div class="art" style="background:${w.esteira?'#ff7a3c22':'#5aa8ff22'}"><svg viewBox="0 0 64 64" fill="none" stroke="${w.esteira?'#ff7a3c':'#5aa8ff'}" stroke-width="3.5" stroke-linecap="round">${FIG.run}</svg></div><div style="flex:1"><h3>${w.t}</h3><div class="meta">${w.lvl} · ${w.d}</div><span class="chip">${w.onde}</span></div></button>`).join('')});
+  }else if(pcat==='Corrida'){
     const i=Math.min(S.plan5k,plan5k.length-1),s=plan5k[i];
     h+=`<div class="hero"><div class="mut small" style="color:#c9e79a">PLANO · 8 SEMANAS</div><div class="big">Meus primeiros 5K</div>
     <div class="small" style="margin:6px 0 12px;color:#dfe9d3">${S.plan5k>=plan5k.length?'Concluído! Parabéns.':`Próxima: semana ${s.w}, sessão ${s.s}: ${s.desc}`}</div>
@@ -949,7 +956,7 @@ function onFix(p){
   gpsState(acc<=20?2:acc<=40?1:0,`GPS ${acc<=20?'ótimo':acc<=40?'bom':'fraco'} · ±${Math.round(acc)} m`);
   if(map){me.setLatLng(pt);if(!run||!run.started)map.setView(pt,Math.max(map.getZoom(),16));else map.panTo(pt,{animate:true})}
   lastFix={pt,t,acc};
-  if(!run||!run.started||run.manual||acc>40)return;
+  if(!run||!run.started||run.manual||acc>40||isEst(run.mode))return;
   const seg=run.track[run.track.length-1];const prev=run.prev;
   if(!prev){run.prev={pt,t};seg.push(pt);return}
   const d=hav(prev.pt,pt),dt=(t-prev.t)/1000;if(dt<=0)return;const v=d/dt;
@@ -971,16 +978,34 @@ const elapsed=()=>run?(run.acc+(run.started&&!run.manual&&!run.auto&&run.seg0?(D
 function pauseClock(){if(run.seg0){run.acc+=Date.now()-run.seg0;run.seg0=null}}
 function resumeClock(){run.seg0=Date.now()}
 function curPace(){if(!run||run.pts.length<2)return'--:--';const now=run.pts[run.pts.length-1];let i=run.pts.length-1;while(i>0&&now[0]-run.pts[i][0]<30000)i--;const a=run.pts[i];const d=now[1]-a[1],s=(now[0]-a[0])/1000;return d>15?ms(s/(d/1000)):'--:--'}
-function segList(){return gmode==='p5k'?plan5k[Math.min(S.plan5k,plan5k.length-1)].seg:gmode==='z2'?Z2:null}
+/* ======================= CAMINHADA (rua e esteira) ======================= */
+const ws=(t,s,n,spd,inc)=>({t,s,n,spd,inc});
+const rpt=(a,n)=>Array.from({length:n},()=>a).flat();
+const WALKS={
+ cl30:{t:'Caminhada leve 30 min',lvl:'Fácil',onde:'Rua',d:'Passo firme em que ainda dá para conversar. Ótima para começar e para quem tem joelho sensível.',seg:[ws('walk',300,'Aquecimento: passo tranquilo'),ws('fast',1200,'Passo firme, ainda dá para conversar'),ws('walk',300,'Desaquecimento: diminua o passo')]},
+ ci35:{t:'Caminhada intervalada 35 min',lvl:'Moderado',onde:'Rua',d:'Alterna 2 minutos de caminhada rápida com 2 minutos de recuperação. Queima mais em menos tempo.',seg:[ws('walk',300,'Aquecimento'),...rpt([ws('fast',120,'Caminhada rápida: braços ativos'),ws('walk',120,'Recupere no passo leve')],6),ws('walk',360,'Desaquecimento')]},
+ cq45:{t:'Queima de gordura 45 min',lvl:'Moderado',onde:'Rua',d:'Caminhada acelerada e contínua, no ritmo da Zona 2. Ideal para emagrecer e controlar a glicose.',seg:[ws('walk',300,'Aquecimento'),ws('fast',2100,'Passo acelerado e constante'),ws('walk',300,'Desaquecimento')]},
+ e30:{t:'Esteira iniciante 30 min',lvl:'Fácil',onde:'Esteira',esteira:1,d:'Velocidade moderada com leve inclinação. Ajuste a velocidade ao seu ritmo.',seg:[ws('walk',300,'Aquecimento',4.5,1),ws('fast',1200,'Passo firme',5.5,2),ws('walk',300,'Desaquecimento',4.5,0)]},
+ eInc:{t:'Esteira com subida 35 min',lvl:'Moderado',onde:'Esteira',esteira:1,d:'Subidas de 3 minutos com inclinação alta e descidas leves. Trabalha glúteo e panturrilha com baixo impacto.',seg:[ws('walk',300,'Aquecimento',4.5,1),...rpt([ws('fast',180,'Subida: incline e mantenha o passo',5.2,6),ws('walk',120,'Plano: recupere',5,1)],5),ws('walk',300,'Desaquecimento',4.5,0)]},
+ eInt:{t:'Esteira intervalada 30 min',lvl:'Moderado',onde:'Esteira',esteira:1,d:'Tiros de caminhada rápida com recuperação. Segure no corrimão só se precisar de equilíbrio.',seg:[ws('walk',300,'Aquecimento',4.5,1),...rpt([ws('fast',120,'Caminhada rápida',6.3,1),ws('walk',90,'Recupere',5,1)],6),ws('walk',240,'Desaquecimento',4.5,0)]}
+};
+const isWalk=k=>!!WALKS[k]||k==='walkfree',isEst=k=>!!(WALKS[k]&&WALKS[k].esteira);
+const kcalOf=(dist,mode)=>Math.round(S.profile.w*dist/1000*(isWalk(mode)?0.75:1.036));
+let estSpd=5,estInc=1,estLast=0;
+function renderEst(){const on=isEst(run?run.mode:gmode);$('estBar').style.display=on?'flex':'none';$('map').style.display=on?'none':'';if(on){$('estSpd').textContent=estSpd.toFixed(1).replace('.',',');$('estInc').textContent=estInc}if(!on&&map)setTimeout(()=>map.invalidateSize(),50)}
+window.estAdj=(k,d)=>{if(k==='s')estSpd=Math.min(16,Math.max(1,Math.round((estSpd+d)*10)/10));else estInc=Math.min(15,Math.max(0,estInc+d));renderEst()};
+window.goWalk=k=>{goMode(k)};
+function segList(){if(WALKS[gmode])return WALKS[gmode].seg;return gmode==='p5k'?plan5k[Math.min(S.plan5k,plan5k.length-1)].seg:gmode==='z2'?Z2:null}
 function tick(){
+  if(run&&isEst(run.mode)){const now=Date.now();if(run.started&&!run.manual&&estLast)run.dist+=estSpd/3.6*Math.min(3,(now-estLast)/1000);estLast=now;const k=Math.floor(run.dist/1000);if(k>run.splits.length){const e2=elapsed();run.splits.push(e2-run.splits.reduce((a,b)=>a+b,0));say(`${k} ${k>1?'quilômetros':'quilômetro'} na esteira. Tempo ${falaTempo(e2)}.`)}}
   if(!run)return;const el=elapsed();$('gTime').textContent=hms(el);$('gDist').textContent=km(run.dist);
-  $('gPace').textContent=run.auto||run.manual?'pausa':curPace();$('gKcal').textContent=Math.round(S.profile.w*run.dist/1000*1.036);
-  if(S.profile.autopause&&!run.auto&&!run.manual&&run.prev&&el>20&&Date.now()-run.prev.t>15000){run.auto=true;pauseClock();say('Pausa automática');renderGoCtr()}
+  $('gPace').textContent=run.auto||run.manual?'pausa':isEst(run.mode)?ms(3600/estSpd):curPace();$('gKcal').textContent=kcalOf(run.dist,run.mode);
+  if(S.profile.autopause&&!isEst(run.mode)&&!run.auto&&!run.manual&&run.prev&&el>20&&Date.now()-run.prev.t>15000){run.auto=true;pauseClock();say('Pausa automática');renderGoCtr()}
   const sl=segList();if(sl){let acc=0,i=0;for(;i<sl.length;i++){if(el<acc+sl[i].s)break;acc+=sl[i].s}
     $('gSeg').classList.add('on');
-    if(i>=sl.length){$('gSegT').textContent='Concluído';$('gSegR').textContent='✓';$('gSegN').textContent='Treino completo';if(!run.doneSaid){run.doneSaid=true;say('Treino do plano concluído! Pode finalizar ou continuar correndo.')}}
-    else{const s=sl[i];$('gSegN').textContent=s.n;$('gSegT').textContent=s.t==='run'?'Corra':s.t==='z2'?'Zona 2':'Caminhe';$('gSegT').style.color=s.t==='walk'?'var(--blu)':'var(--acc)';$('gSegR').textContent=ms(acc+s.s-el);
-      if(run.segI!==i){if(run.segI!=null){beep(1000,.3);notifyWatch(s.t==='run'?'CORRA 🏃':s.t==='z2'?'ZONA 2':'CAMINHE 🚶',s.n+' · '+ms(s.s));say(s.t==='run'?'Corra! '+(s.s>=60?Math.round(s.s/60)+' minutos':s.s+' segundos'):s.t==='z2'?'Zona 2. Ritmo de conversa por '+Math.round(s.s/60)+' minutos':'Caminhe. '+s.n)}run.segI=i}
+    if(i>=sl.length){$('gSegT').textContent='Concluído';$('gSegR').textContent='✓';$('gSegN').textContent='Treino completo';if(!run.doneSaid){run.doneSaid=true;say(isWalk(run.mode)?'Caminhada concluída! Parabéns. Pode finalizar.':'Treino do plano concluído! Pode finalizar ou continuar correndo.')}}
+    else{const s=sl[i];$('gSegN').textContent=s.n;$('gSegT').textContent=s.t==='run'?'Corra':s.t==='z2'?'Zona 2':s.t==='fast'?'Acelere':'Caminhe';$('gSegT').style.color=s.t==='walk'?'var(--blu)':'var(--acc)';$('gSegR').textContent=ms(acc+s.s-el);
+      if(run.segI!==i){if(run.segI!=null){beep(1000,.3);if(s.spd){estSpd=s.spd;estInc=s.inc;renderEst()}const est=s.spd?` Esteira em ${String(s.spd).replace('.',' vírgula ')} quilômetros por hora, inclinação ${s.inc}.`:'';notifyWatch(s.t==='run'?'CORRA 🏃':s.t==='z2'?'ZONA 2':s.t==='fast'?'ACELERE 🚶‍♂️💨':'CAMINHE 🚶',s.n+' · '+ms(s.s)+(s.spd?` · ${s.spd} km/h · ${s.inc}%`:''));say((s.t==='run'?'Corra! '+(s.s>=60?Math.round(s.s/60)+' minutos':s.s+' segundos'):s.t==='z2'?'Zona 2. Ritmo de conversa por '+Math.round(s.s/60)+' minutos':s.t==='fast'?'Acelere! '+s.n+' por '+(s.s>=60?Math.round(s.s/60)+' minutos':s.s+' segundos')+'.':'Caminhe. '+s.n+'.')+est)}run.segI=i}
       const r=acc+s.s-el;if(r<=3.2&&r>0.2)beep(700,.08)}}
   else $('gSeg').classList.remove('on');
 }
@@ -989,24 +1014,25 @@ function renderGoCtr(){
   const m=$('gModes'),c=$('gCtr');
   if(!run||!run.started){
     const p=plan5k[Math.min(S.plan5k,plan5k.length-1)];
-    m.style.display='flex';m.innerHTML=[['free','Corrida livre'],['p5k',`Plano 5K · S${p.w}.${p.s}`],['z2','Zona 2 · 30 min']].map(([k,t])=>`<button class="tab ${gmode===k?'on':''}" onclick="goMode('${k}',1)">${t}</button>`).join('');
+    m.style.display='flex';m.innerHTML=[['free','Corrida livre'],['p5k',`Plano 5K · S${p.w}.${p.s}`],['z2','Zona 2 · 30 min'],['walkfree','Caminhada livre'],...Object.entries(WALKS).map(([k,w])=>[k,(w.esteira?'Esteira · ':'Caminhada · ')+w.t.replace(/^(Caminhada|Esteira) /,'')])].map(([k,t])=>`<button class="tab ${gmode===k?'on':''}" onclick="goMode('${k}',1)">${t}</button>`).join('');
     c.innerHTML=`<button class="bigb" onclick="startRun()">Começar</button>`;
   }else{m.style.display='none';
     c.innerHTML=run.manual?`<button class="bigb s" onclick="stopRun()">Finalizar</button><button class="bigb" onclick="togRun()">Seguir</button><button class="bigb s" onclick="openCam()">Câmera</button>`
       :`<button class="bigb s" onclick="openCam()">Câmera</button><button class="bigb r" onclick="togRun()">${run.auto?'Auto<br>pausa':'Pausar'}</button><button class="bigb s" onclick="lapSay()">Status</button>`}
 }
 window.goMode=(k,stay)=>{if(run&&run.started){toast('Termine a corrida atual primeiro');return}gmode=k;if(!stay)show('go');renderGoCtr();
-  const sl=segList();if(sl){$('gSeg').classList.add('on');$('gSegN').textContent=k==='p5k'?'Plano 5K':'Zona 2';$('gSegT').textContent=sl[0].n;$('gSegR').textContent=Math.round(sl.reduce((a,b)=>a+b.s,0)/60)+' min'}else $('gSeg').classList.remove('on')};
+  renderEst();const sl=segList();if(sl){$('gSeg').classList.add('on');$('gSegN').textContent=k==='p5k'?'Plano 5K':k==='z2'?'Zona 2':WALKS[k]?WALKS[k].onde:'';$('gSegT').textContent=sl[0].n;$('gSegR').textContent=Math.round(sl.reduce((a,b)=>a+b.s,0)/60)+' min'}else $('gSeg').classList.remove('on')};
 function startFromHome(){show('go');goMode(S.plan5k<plan5k.length?'p5k':'free',1)}
 window.startFromHome=startFromHome;
 async function startRun(){
-  if(!lastFix)toast('Aguardando GPS… vou começar e medir assim que tiver sinal');
+  if(!lastFix&&!isEst(gmode))toast('Aguardando GPS… vou começar e medir assim que tiver sinal');
+  if(isEst(gmode)){estSpd=WALKS[gmode].seg[0].spd;estInc=WALKS[gmode].seg[0].inc;estLast=0}
   if(H('dmMed'))say('Antes de começar: meça a glicose e leve um carboidrato rápido com você.');
   const cd=$('cd');cd.classList.add('on');for(const n of [3,2,1]){cd.textContent=n;beep(n===1?1200:800,.15);await new Promise(r=>setTimeout(r,900))}cd.classList.remove('on');
   run={started:true,t:Date.now(),acc:0,seg0:Date.now(),dist:0,track:[[]],pts:[],vs:[],splits:[],hrs:[],prev:null,auto:false,manual:false,segI:null,mode:gmode};
-  if(lastFix&&lastFix.acc<=40&&Date.now()-lastFix.t<10000){run.track[0].push(lastFix.pt);run.prev={pt:lastFix.pt,t:lastFix.t}}
+  if(lastFix&&lastFix.acc<=40&&Date.now()-lastFix.t<10000&&!isEst(gmode)){run.track[0].push(lastFix.pt);run.prev={pt:lastFix.pt,t:lastFix.t}}
   if(map){lines.forEach(l=>map.removeLayer(l));lines=[L.polyline(run.track[0],{color:'#c6ff4a',weight:5}).addTo(map)]}
-  say(gmode==='p5k'?'Treino do plano 5K iniciado. Comece caminhando.':gmode==='z2'?'Corrida Zona 2 iniciada. Aqueça caminhando.':'Corrida iniciada. Boa corrida!');
+  renderEst();say(isEst(gmode)?`Esteira iniciada. Comece em ${String(estSpd).replace('.',' vírgula ')} quilômetros por hora, inclinação ${estInc}. Ajuste na tela se precisar.`:isWalk(gmode)?'Caminhada iniciada. Comece no passo tranquilo.':gmode==='p5k'?'Treino do plano 5K iniciado. Comece caminhando.':gmode==='z2'?'Corrida Zona 2 iniciada. Aqueça caminhando.':'Corrida iniciada. Boa corrida!');
   reqWake();renderGoCtr();notifyWatch('Corrida iniciada ▶',gmode==='p5k'?'Plano 5K: comece caminhando':'Boa corrida!');
 }
 window.startRun=startRun;
@@ -1014,16 +1040,17 @@ window.togRun=()=>{if(!run)return;if(run.manual){run.manual=false;run.auto=false
 window.lapSay=()=>{const el=elapsed();say(`${km(run.dist).replace(',',' vírgula ')} quilômetros em ${falaTempo(el)}. Ritmo médio ${run.dist>50?falaTempo(el/(run.dist/1000)):'ainda calculando'}.`)};
 function stopRun(){
   const el=elapsed();pauseClock();const r=run;
-  const sum={id:'r'+r.t,t:r.t,dist:Math.round(r.dist),sec:Math.round(el),kcal:Math.round(S.profile.w*r.dist/1000*1.036),splits:r.splits.map(Math.round),track:r.track.filter(s=>s.length>1).map(s=>s.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])),hr:r.hrs.length?Math.round(r.hrs.reduce((a,b)=>a+b,0)/r.hrs.length):null,mode:r.mode};
+  const sum={id:'r'+r.t,t:r.t,dist:Math.round(r.dist),sec:Math.round(el),kcal:kcalOf(r.dist,r.mode),splits:r.splits.map(Math.round),track:r.track.filter(s=>s.length>1).map(s=>s.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])),hr:r.hrs.length?Math.round(r.hrs.reduce((a,b)=>a+b,0)/r.hrs.length):null,mode:r.mode};
   $('runBd').innerHTML=`<h2 style="margin-top:0">Resumo da corrida</h2>
   <div class="stats"><div class="st"><b>${km(sum.dist)}</b><span>km</span></div><div class="st"><b>${hms(sum.sec)}</b><span>tempo</span></div><div class="st"><b>${pace(sum.sec,sum.dist)}</b><span>ritmo médio</span></div><div class="st"><b>${sum.kcal}</b><span>kcal</span></div><div class="st"><b>${sum.splits.length}</b><span>km completos</span></div><div class="st"><b>${sum.hr||'--'}</b><span>bpm médio</span></div></div>
+  ${isEst(r.mode)?`<div class="fld"><label>Distância no painel da esteira (km), se quiser corrigir</label><input id="estKm" type="number" inputmode="decimal" step="0.01" value="${(sum.dist/1000).toFixed(2)}"></div>`:''}
   ${r.mode==='p5k'?`<div class="sw"><div><b>Contar como sessão do plano 5K</b><div class="mut small">Avança para a próxima sessão</div></div><button class="tg on" id="tgP5" onclick="this.classList.toggle('on')"></button></div>`:''}
   <div class="f2" style="margin-top:14px"><button class="btn g" onclick="discardRun()">Descartar</button><button class="btn" onclick="keepRun()">Salvar</button></div>`;
   window._sum=sum;$('shRun').classList.add('on');
 }
 window.stopRun=stopRun;
-function endRun(){run=null;relWake();$('gTime').textContent='00:00:00';$('gDist').textContent='0,00';$('gPace').textContent='--:--';$('gKcal').textContent='0';renderGoCtr();goMode(gmode,1);closeSh('shRun')}
-window.keepRun=()=>{const s=window._sum;S.runs.unshift(s);if(s.mode==='p5k'&&$('tgP5')&&$('tgP5').classList.contains('on'))S.plan5k=Math.min(plan5k.length,S.plan5k+1);save();say('Corrida salva.');notifyWatch('Corrida salva ✓',`${km(s.dist)} km · ${hms(s.sec)} · ${pace(s.sec,s.dist)}/km · ${s.kcal} kcal`);endRun();
+function endRun(){run=null;estLast=0;setTimeout(renderEst,0);relWake();$('gTime').textContent='00:00:00';$('gDist').textContent='0,00';$('gPace').textContent='--:--';$('gKcal').textContent='0';renderGoCtr();goMode(gmode,1);closeSh('shRun')}
+window.keepRun=()=>{const s=window._sum;if($('estKm')){const v=parseFloat(String($('estKm').value).replace(',','.'));if(isFinite(v)&&v>0){s.dist=Math.round(v*1000);s.kcal=kcalOf(s.dist,s.mode)}}S.runs.unshift(s);if(s.mode==='p5k'&&$('tgP5')&&$('tgP5').classList.contains('on'))S.plan5k=Math.min(plan5k.length,S.plan5k+1);save();say('Corrida salva.');notifyWatch('Corrida salva ✓',`${km(s.dist)} km · ${hms(s.sec)} · ${pace(s.sec,s.dist)}/km · ${s.kcal} kcal`);endRun();
   $('runBd').innerHTML=`<div class="sh-top"><h2 style="margin:0;color:var(--acc)">Corrida salva! 🎉</h2><button class="ib" onclick="closeSh('shRun')">✕</button></div><div class="stats"><div class="st"><b>${km(s.dist)}</b><span>km</span></div><div class="st"><b>${hms(s.sec)}</b><span>tempo</span></div><div class="st"><b>${pace(s.sec,s.dist)}</b><span>ritmo</span></div></div>${shareBtns(0)}<button class="btn g w" style="margin-top:12px" onclick="closeSh('shRun');openWork('pos')">Alongar agora</button>`;$('shRun').classList.add('on')};
 window.discardRun=()=>{endRun();toast('Corrida descartada')};
 async function reqWake(){if(!S.profile.wake||!('wakeLock' in navigator))return;try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -1229,11 +1256,11 @@ window.playJingle=playJingle;
 function splash(){if(S.profile.intro===false)return;try{if(sessionStorage.getItem('ritmo_sp'))return;sessionStorage.setItem('ritmo_sp','1')}catch(e){}
   $('spName').textContent=S.profile.app||'RITMO';$('spHi').textContent=saud()+(S.profile.name?', '+S.profile.name.split(' ')[0]:'')+'!';$('splash').classList.add('on')}
 window.startApp=()=>{const dur=playJingle(),n=nome();
-  const ops=[['🏃 Correr',"spGo('run')"],['💪 Treinar em casa',"spGo('casa')"],['🧘 Alongar',"spGo('pre')"],['📻 Ouvir rádio ou música',"spGo('radio')"],['Só dar uma olhada',"spGo()"]];
+  const ops=[['🏃 Correr',"spGo('run')"],['🚶 Caminhar (rua ou esteira)',"spGo('walk')"],['💪 Treinar em casa',"spGo('casa')"],['🧘 Alongar',"spGo('pre')"],['📻 Ouvir rádio ou música',"spGo('radio')"],['Só dar uma olhada',"spGo()"]];
   $('spAct').innerHTML=`<div style="font:800 26px/1.1 'Barlow Condensed';text-transform:uppercase;margin-bottom:14px">O que deseja fazer hoje?</div>`+ops.map(([t,f],i)=>`<button class="btn ${i===0?'':'g'} w" style="margin-top:10px;min-height:52px;font-size:16px" onclick="${f}">${t}</button>`).join('');
   setTimeout(()=>say(`Olá${n?', '+n:''}! O que deseja fazer hoje? Vamos nos exercitar?`),Math.max(0,(dur-1.4)*1000));S.coachSaid=today();save()};
 window.spGo=k=>{speechSynthesis&&speechSynthesis.cancel();$('splash').classList.add('out');setTimeout(()=>$('splash').classList.remove('on','out'),600);
-  if(k==='run')startFromHome();else if(k==='casa'){const p=planoDoDia();openWork(p.k!=='run'&&WORK[p.k]?p.k:'cal2')}else if(k==='pre')openWork('pre');else if(k==='radio')openRadio()};
+  if(k==='run')startFromHome();else if(k==='walk'){show('plano');setCat('Caminhada')}else if(k==='casa'){const p=planoDoDia();openWork(p.k!=='run'&&WORK[p.k]?p.k:'cal2')}else if(k==='pre')openWork('pre');else if(k==='radio')openRadio()};
 const saud=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
 const nome=()=>S.profile.name?S.profile.name.split(' ')[0]:'';
 
@@ -1247,7 +1274,7 @@ function planoDoDia(){
   const ranToday=S.runs.some(r=>dkey(r.t)===today()),woToday=S.wo.some(w=>dkey(w.t)===today());
   const ranYest=S.runs.some(r=>daysSince(r.t)===1);
   const rot=['run','cal1','run','barriga','run','forca','lombar'][new Date().getDay()];
-  if(precisaMedico()&&!ranToday&&rot!=='lombar')return{k:new Date().getDay()%2?'run':'cal2',why:'Treino leve até a liberação do médico: caminhada com trotes curtos ou calistenia iniciante.'};
+  if(precisaMedico()&&!ranToday&&rot!=='lombar')return{k:new Date().getDay()%2?'cl30':'cal2',why:'Treino leve até a liberação do médico: caminhada ou calistenia iniciante.'};
   if(ranToday)return{k:'pos',why:'Você já correu hoje. Agora é soltar o corpo para não ter dor amanhã.'};
   if(chuva())return{k:rot==='lombar'?'lombar':'cal1',why:'Está chovendo. Hoje o treino é em casa, sem equipamento.'};
   if(rot==='run'&&ranYest&&daysSince(S.runs[0]&&S.runs[0].t)===1&&S.runs.filter(r=>daysSince(r.t)<=2).length>=2)return{k:'pernasLeves',why:'Você correu dois dias seguidos. Hoje é recuperação ativa.'};
@@ -1272,16 +1299,17 @@ function coachMsg(){
   else{txt=`${saud()}${n?', '+n:''}! ${p.why}${hh!=null&&p.k==='run'?` Você costuma correr por volta das ${hh}h.`:''}`;voz=txt+clima;act=[['Começar',"doPlano()"]]}
   return{txt,voz,act};
 }
-window.doPlano=()=>{const p=planoDoDia();if(p.k==='run')startFromHome();else openWork(p.k)};
+window.doPlano=()=>{const p=planoDoDia();if(WALKS[p.k])goMode(p.k);else if(p.k==='run')startFromHome();else openWork(p.k)};
 function renderCoach(){const m=coachMsg();$('coachTxt').textContent=m.txt;$('coachAct').innerHTML=m.act.map(([t,f],i)=>`<button class="btn ${i?'g':''}" style="min-height:40px;font-size:13px" onclick="${f}">${t}</button>`).join('')+`<button class="btn g" style="min-height:40px;font-size:13px" onclick="say(coachMsg().voz)" aria-label="Ouvir">🔊</button>`;
   // organizador do dia
   const p=planoDoDia(),act=S.runs.some(r=>dkey(r.t)===today())||S.wo.some(w=>dkey(w.t)===today()&&!/alongamento|aquecimento|resfriamento|coluna|lombar|pernas leves/i.test(w.name));
   const al=S.wo.some(w=>dkey(w.t)===today()&&/alongamento|aquecimento|resfriamento|lombar|costas|pernas leves/i.test(w.name));
-  const it=[[al,'Alongamento','alongar antes ou depois',"openWork('pre')"],[act,'Treino do dia',p.k==='run'?'corrida':WORK[p.k]?WORK[p.k].t:'',"doPlano()"],[S.water.ml>=S.profile.water,'Água',`${S.water.ml}/${S.profile.water} ml`,'addWater(250)'],[S.steps.n>=S.profile.steps,'Passos',`${S.steps.n.toLocaleString('pt-BR')}/${S.profile.steps.toLocaleString('pt-BR')}`,'enableSteps()'],[S.wo.some(w=>dkey(w.t)===today()&&/lombar|costas|pernas leves|resfriamento/i.test(w.name)),'Cuidar da coluna','6 min à noite',"openWork('lombar')"]];
+  const it=[[al,'Alongamento','alongar antes ou depois',"openWork('pre')"],[act,'Treino do dia',p.k==='run'?'corrida':WALKS[p.k]?WALKS[p.k].t:WORK[p.k]?WORK[p.k].t:'',"doPlano()"],[S.water.ml>=S.profile.water,'Água',`${S.water.ml}/${S.profile.water} ml`,'addWater(250)'],[S.steps.n>=S.profile.steps,'Passos',`${S.steps.n.toLocaleString('pt-BR')}/${S.profile.steps.toLocaleString('pt-BR')}`,'enableSteps()'],[S.wo.some(w=>dkey(w.t)===today()&&/lombar|costas|pernas leves|resfriamento/i.test(w.name)),'Cuidar da coluna','6 min à noite',"openWork('lombar')"]];
   const ok=it.filter(x=>x[0]).length;$('diaPct').textContent=`${ok}/${it.length}`;
   $('diaList').innerHTML=it.map(([d,t,s,f])=>`<button class="chk ${d?'ok':''}" onclick="${f};renderCoach()"><i>${d?'✓':''}</i><span><b>${t}</b><small>${esc(s)}</small></span></button>`).join('');
   // cartão "Treino de hoje"
   if(p.k==='run'){const s=plan5k[Math.min(S.plan5k,plan5k.length-1)];$('todayTitle').textContent='Registrar corrida';$('todayTxt').textContent=S.plan5k>=plan5k.length?'Corrida livre ou Zona 2':`Plano 5K · Semana ${s.w}, sessão ${s.s} · ${s.desc}`}
+  else if(WALKS[p.k]){const w=WALKS[p.k];$('todayTitle').textContent=w.t;$('todayTxt').textContent=p.why}
   else{const w=WORK[p.k];$('todayTitle').textContent=w.t;$('todayTxt').textContent=`${p.why} · ${Math.round(workTime(w.l)/60)} min`}
 }
 window.renderCoach=renderCoach;window.coachMsg=coachMsg;
