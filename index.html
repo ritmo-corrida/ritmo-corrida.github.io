@@ -532,7 +532,7 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
   <h1 id="spName" style="font-size:54px;margin-top:40px">RITMO</h1>
   <div class="mut" id="spHi" style="font-size:18px;margin-top:6px">Bom dia!</div>
   <div class="frase" id="spFrase" style="font-size:18px;margin:14px 0 30px"></div>
-  <button class="btn" style="min-height:58px;padding:0 40px;font-size:20px" onclick="startApp()">Bora correr!</button>
+  <div id="spAct" style="width:100%;max-width:380px"><button class="btn" style="min-height:58px;padding:0 40px;font-size:20px" onclick="startApp()">Vamos lá!</button></div>
 </div>
 <div id="alarm"><div class="lines"><i style="top:20%"></i><i style="top:50%;animation-delay:.6s"></i><i style="top:78%;animation-delay:.2s"></i></div>
   <div class="num" style="font-size:96px;line-height:1" id="alTime">05:30</div>
@@ -1228,8 +1228,12 @@ function playJingle(vol=.55){try{const c=ac(),t0=c.currentTime+.05,b=60/128,M=c.
 window.playJingle=playJingle;
 function splash(){if(S.profile.intro===false)return;try{if(sessionStorage.getItem('ritmo_sp'))return;sessionStorage.setItem('ritmo_sp','1')}catch(e){}
   $('spName').textContent=S.profile.app||'RITMO';$('spHi').textContent=saud()+(S.profile.name?', '+S.profile.name.split(' ')[0]:'')+'!';$('splash').classList.add('on')}
-window.startApp=()=>{const dur=playJingle();$('splash').classList.add('out');setTimeout(()=>$('splash').classList.remove('on','out'),700);
-  const m=coachMsg();setTimeout(()=>say(m.voz||m.txt),Math.max(0,(dur-1.2)*1000));S.coachSaid=today();save()};
+window.startApp=()=>{const dur=playJingle(),n=nome();
+  const ops=[['🏃 Correr',"spGo('run')"],['💪 Treinar em casa',"spGo('casa')"],['🧘 Alongar',"spGo('pre')"],['📻 Ouvir rádio ou música',"spGo('radio')"],['Só dar uma olhada',"spGo()"]];
+  $('spAct').innerHTML=`<div style="font:800 26px/1.1 'Barlow Condensed';text-transform:uppercase;margin-bottom:14px">O que deseja fazer hoje?</div>`+ops.map(([t,f],i)=>`<button class="btn ${i===0?'':'g'} w" style="margin-top:10px;min-height:52px;font-size:16px" onclick="${f}">${t}</button>`).join('');
+  setTimeout(()=>say(`Olá${n?', '+n:''}! O que deseja fazer hoje? Vamos nos exercitar?`),Math.max(0,(dur-1.4)*1000));S.coachSaid=today();save()};
+window.spGo=k=>{speechSynthesis&&speechSynthesis.cancel();$('splash').classList.add('out');setTimeout(()=>$('splash').classList.remove('on','out'),600);
+  if(k==='run')startFromHome();else if(k==='casa'){const p=planoDoDia();openWork(p.k!=='run'&&WORK[p.k]?p.k:'cal2')}else if(k==='pre')openWork('pre');else if(k==='radio')openRadio()};
 const saud=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
 const nome=()=>S.profile.name?S.profile.name.split(' ')[0]:'';
 
