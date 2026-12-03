@@ -358,8 +358,9 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 <section class="scr" id="perfil">
   <h1>Perfil</h1>
   <div class="card" style="margin-top:12px;display:flex;gap:14px;align-items:center">
-    <label class="avatar" id="pAv"><input type="file" accept="image/*" hidden onchange="setPhoto(this)"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#8d9b95" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>foto</span></label>
-    <div style="flex:1"><h3 id="pHead">Seu perfil</h3><div class="mut small" id="pSub">Toque no círculo para pôr sua foto</div></div>
+    <label class="avatar" id="pAv"><input type="file" accept="image/*,.heic,.heif" hidden onchange="setPhoto(this)"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#8d9b95" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>foto</span></label>
+    <div style="flex:1"><h3 id="pHead">Seu perfil</h3><div class="mut small" id="pSub">Toque no círculo para pôr sua foto</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><label class="btn g" style="min-height:36px;padding:0 10px;font-size:12px;cursor:pointer">Galeria<input type="file" accept="image/*,.heic,.heif" hidden onchange="setPhoto(this)"></label><label class="btn g" style="min-height:36px;padding:0 10px;font-size:12px;cursor:pointer">Tirar foto agora<input type="file" accept="image/*" capture="user" hidden onchange="setPhoto(this)"></label></div></div>
   </div>
   <div class="card" style="margin-top:12px">
     <div class="fld" style="margin-top:0"><label>Seu nome</label><input id="pName" placeholder="Seu nome" autocomplete="name"></div>
@@ -1222,7 +1223,15 @@ window.saveProfile=()=>{const p=S.profile,n=(v,d)=>{v=parseFloat(String(v).repla
   p.name=$('pName').value.trim();p.app=$('pApp').value.trim()||'RITMO';p.w=n($('pW').value,75);p.h=n($('pH').value,175);p.goal=n($('pGoal').value,20);p.water=n($('pWater').value,2000);p.steps=n($('pSteps').value,8000);
   p.age=Math.round(n($('pAge').value,0))||null;p.sex=$('pSex').value;p.insta=$('pInsta').value.trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/.*$/,'');
   save();fillProfile();renderHome();document.title=p.app+' — Corrida, Rádio e Música';toast('Perfil salvo ✓')};
-window.setPhoto=inp=>{const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=360;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.profile.photo=c.toDataURL('image/jpeg',.85);save();fillProfile();renderHome();toast('Foto salva')};im.src=URL.createObjectURL(f);inp.value=''};
+window.setPhoto=async inp=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;toast('Carregando sua foto…');
+  let src=f,img=null;const heic=/hei[cf]/i.test(f.type)||/\.hei[cf]$/i.test(f.name||'');
+  const open=b=>createImageBitmap(b).catch(()=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(b)}));
+  if(!heic)img=await open(src).catch(()=>null);
+  if(!img){try{if(!window.heic2any)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+    let j=await heic2any({blob:f,toType:'image/jpeg',quality:.9});if(Array.isArray(j))j=j[0];img=await open(j)}catch(e){img=null}}
+  if(!img){toast('Não consegui abrir essa foto. Tente outra ou toque em “Tirar foto agora”.');return}
+  try{const c=document.createElement('canvas'),z=400;c.width=c.height=z;const x=c.getContext('2d'),w=img.width,h=img.height,m=Math.min(w,h);x.drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,z,z);
+    S.profile.photo=c.toDataURL('image/jpeg',.85);save();fillProfile();renderHome();toast('Foto salva ✓')}catch(e){toast('Não consegui salvar a foto. Tente outra.')}};
 window.togWatch=async()=>{if(S.profile.watch){S.profile.watch=false;save();fillProfile();return}await watchOn();fillProfile()};
 window.testWatch=async()=>{if(!S.profile.watch){if(!await watchOn())return;fillProfile();return}notifyWatch(appNm()+' ⌚ teste','1,00 km · 6:10 · ritmo 6:10/km. Se apareceu no relógio, está funcionando!');toast('Aviso enviado. Olhe o relógio.')};
 window.tog=k=>{S.profile[k]=!S.profile[k];save();fillProfile();if(k==='voice'&&S.profile.voice)say('Voz ligada')};
