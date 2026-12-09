@@ -433,6 +433,11 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
     <b>Batimentos ao vivo</b> (cartão Relógio no Início): só aparecem relógios e cintas que <b>transmitem frequência cardíaca</b> por Bluetooth (Polar, Garmin, Coros, Amazfit com “Transmitir FC”). Se a lista de pareamento fica vazia, o seu relógio não tem essa função: use os avisos acima.
     <button class="btn g w" style="margin-top:12px" onclick="testWatch()">Testar aviso no relógio</button>
   </div>
+  <h2>Atualização</h2>
+  <div class="card" style="display:flex;align-items:center;gap:12px">
+    <div style="flex:1"><b>Versão <span id="appVer"></span></b><div class="mut small">O app se atualiza sozinho. Se algo novo não apareceu, toque em Atualizar.</div></div>
+    <button class="btn" style="min-height:40px;font-size:13px" onclick="updateApp()">Atualizar</button>
+  </div>
   <h2>Instalar e compartilhar</h2>
   <div class="card">
     <div class="small" id="instState"></div>
@@ -559,6 +564,7 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 </div>
 <div id="cd">3</div>
 <div id="toast"></div>
+<div id="updBan" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(140px + var(--sb));z-index:85;max-width:496px;margin:0 auto;background:#c6ff4a;color:#10160b;border-radius:16px;padding:12px 14px;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.5)"><b style="flex:1">Nova versão do app disponível!</b><button class="btn" style="background:#10160b;color:#c6ff4a;min-height:40px;font-size:13px" onclick="updateApp()">Atualizar</button></div>
 <audio id="au" preload="none" playsinline></audio>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -602,7 +608,7 @@ function show(id){
   window.scrollTo(0,0);
   if(id==='go')initMap();
   if(id==='analise')renderAnalise();
-  if(id==='perfil'){fillProfile();renderAlarm();renderSaude();updInst();renderFam();$('acctTx').innerHTML=S.acct?`Conectado como <b>${esc(S.acct.email)}</b>. A conta fica salva neste celular.`:'Você ainda não tem login com e-mail e senha.';$('acctBtn').textContent=S.acct?'Sair da conta':'Criar login com e-mail e senha'}
+  if(id==='perfil'){$('appVer').textContent=APP_V;fillProfile();renderAlarm();renderSaude();updInst();renderFam();$('acctTx').innerHTML=S.acct?`Conectado como <b>${esc(S.acct.email)}</b>. A conta fica salva neste celular.`:'Você ainda não tem login com e-mail e senha.';$('acctBtn').textContent=S.acct?'Sair da conta':'Criar login com e-mail e senha'}
   if(id==='home')renderHome();
   updPbar();
 }
@@ -1596,7 +1602,15 @@ try{const c=JSON.parse(localStorage.getItem('ritmo_wx')||'null');if(c)paintWx(c)
 if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')loadWeather()}).catch(()=>{});
 if(location.hash==='#go')show('go');
 /* app instalável + offline */
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const APP_V='12';
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const ask=()=>{if(reg.waiting){$('updBan').style.display='flex'}};ask();
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)$('updBan').style.display='flex'})});
+    setInterval(()=>reg.update().catch(()=>{}),30*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;if((run&&run.started)||WP||$('alarm').classList.contains('on')||$('night').classList.contains('on')||recOn){$('updBan').style.display='flex';return}reloaded=true;location.reload()})}
+window.updateApp=async()=>{if(run&&run.started){toast('Termine a corrida antes de atualizar');return}toast('Atualizando o app…');try{const reg=await navigator.serviceWorker.getRegistration();if(reg){await reg.update();if(reg.waiting){reg.waiting.postMessage('skip');return}}
+  const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash)};
 </script>
 </body>
 </html>
