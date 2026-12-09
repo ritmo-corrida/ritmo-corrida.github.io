@@ -192,7 +192,7 @@ nav .go span.d b{transform:rotate(-45deg);color:#10160b;font:800 22px "Barlow Co
 .chk.ok i{background:var(--acc);border-color:var(--acc);color:#10160b}
 .chk.ok b{text-decoration:line-through;color:var(--mut)}
 .chk span{display:flex;flex-direction:column}.chk small{color:var(--mut);font-size:12px}
-input[type=time]{font:700 30px "Barlow Condensed";text-align:center}
+input[type=time]{color-scheme:dark;font:700 30px "Barlow Condensed";text-align:center}
 #cd{position:fixed;inset:0;z-index:80;background:rgba(12,16,15,.92);display:none;place-items:center;font:800 160px "Barlow Condensed";color:var(--acc)}
 #cd.on{display:grid}
 #toast{position:fixed;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);z-index:90;background:#26302c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90vw;text-align:center}
@@ -244,6 +244,12 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 
   <h2 style="display:flex;justify-content:space-between;align-items:baseline">Seu dia <span class="mut num" style="font-size:18px" id="diaPct">0/5</span></h2>
   <div class="card" id="diaList" style="padding:4px 16px"></div>
+
+  <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:14px;cursor:pointer;background:linear-gradient(140deg,#1d1838,#141a17);border:1px solid #352d5c" onclick="openAlarms()">
+    <div style="font-size:30px">⏰</div>
+    <div style="flex:1"><div class="mut small" style="color:#b9b0ee">DESPERTADOR · <span id="alHomeN"></span></div><div class="num" style="font-size:34px;line-height:1" id="alHomeT">--:--</div><div class="small mut" id="alHomeS"></div></div>
+    <button class="btn" style="min-height:40px;padding:0 12px;font-size:12px;background:#b9b0ee" onclick="event.stopPropagation();nightMode()">Modo noite</button>
+  </div>
 
   <h2>Treino de hoje</h2>
   <div class="card today">
@@ -399,13 +405,10 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
     <div class="f2" style="margin-top:12px"><button class="btn g" onclick="onb(2)">Refazer avaliação</button><button class="btn g" onclick="openFood('voce')">Alimentação</button></div>
     <button class="btn g w" style="margin-top:10px" onclick="verRegras()">Regras de uso</button>
   </div>
-  <h2>Despertador da corrida</h2>
-  <div class="card">
-    <div class="sw" style="padding-top:0"><div><b>Despertador ligado</b><div class="mut small">O Coach te acorda com a música do app e fala com você</div></div><button class="tg" id="alOn" onclick="alToggle()"></button></div>
-    <div class="fld"><label>Horário</label><input type="time" id="alT" onchange="alSetT(this.value)"></div>
-    <div class="fld"><label>Dias</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="alDays"></div></div>
-    <div class="f2" style="margin-top:12px"><button class="btn g" onclick="ac();fireAlarm()">Testar agora</button><button class="btn" onclick="nightMode()">Modo noite</button></div>
-    <div class="mut small" style="margin-top:10px;line-height:1.45">Para o despertador falar com você, deixe o app aberto no <b style="color:var(--ink)">Modo noite</b> com o celular carregando: a tela fica escura e ele toca na hora. O alarme normal do celular também vale: quando você abrir o app de manhã, o Coach já te recebe.</div>
+  <h2>Despertador</h2>
+  <div class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer" onclick="openAlarms()">
+    <div style="flex:1"><b>Seus alarmes</b><div class="mut small">Vários horários, soneca, rádio ou playlist e o Coach falando com você</div></div>
+    <button class="btn" style="min-height:40px;font-size:13px">Abrir</button>
   </div>
   <h2>Coach</h2>
   <div class="card" style="padding:4px 16px">
@@ -531,6 +534,7 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
  </div>
 </div>
 <div id="onb" style="position:fixed;inset:0;z-index:97;background:var(--bg);overflow-y:auto;display:none"><div id="onbBd" style="max-width:520px;margin:0 auto;padding:calc(20px + var(--st)) 18px calc(30px + var(--sb))"></div></div>
+<div class="sheet" id="shAl" onclick="if(event.target===this)closeSh(this)"><div class="bd" id="alBd"></div></div>
 <div class="sheet" id="shFood" onclick="if(event.target===this)closeSh(this)"><div class="bd" id="foodBd"></div></div>
 <div id="splash"><div class="lines"><i style="top:18%"></i><i style="top:34%;animation-delay:.5s"></i><i style="top:66%;animation-delay:.9s"></i><i style="top:82%;animation-delay:.3s"></i></div>
   <div class="dia"><b>GO</b></div>
@@ -541,10 +545,11 @@ video.prev{width:100%;border-radius:16px;background:#000;max-height:60vh}
 </div>
 <div id="alarm"><div class="lines"><i style="top:20%"></i><i style="top:50%;animation-delay:.6s"></i><i style="top:78%;animation-delay:.2s"></i></div>
   <div class="num" style="font-size:96px;line-height:1" id="alTime">05:30</div>
+  <div class="mut" id="alName" style="margin-top:4px;font-size:16px"></div>
   <h1 id="alHi" style="margin-top:10px">Bom dia!</h1>
   <div id="alTxt" style="font-size:18px;max-width:420px;margin:14px 0 28px;line-height:1.4"></div>
-  <button class="btn w" style="max-width:360px;min-height:60px;font-size:20px" onclick="alarmOk()">Estou de pé! Alongar</button>
-  <button class="btn g w" style="max-width:360px;margin-top:12px" onclick="alarmOk('snooze')">Soneca 5 min</button>
+  <button class="btn w" style="max-width:360px;min-height:60px;font-size:20px" onclick="alarmOk()" id="alOkB">Estou de pé! Alongar</button>
+  <button class="btn g w" style="max-width:360px;margin-top:12px" onclick="alarmOk('snooze')" id="alSnz">Soneca 5 min</button>
 </div>
 <div id="night" style="background:#000">
   <div class="mut small">MODO NOITE · DEIXE O CELULAR CARREGANDO</div>
@@ -619,7 +624,7 @@ function renderHome(){
   if(S.steps.d!==today()){S.steps={d:today(),n:0}}
   $('waterN').textContent=S.water.ml;$('waterBar').style.width=Math.min(100,S.water.ml/S.profile.water*100)+'%';
   $('waterS').textContent=`meta ${S.profile.water} ml · toque = +250`;
-  renderSteps();renderFrase();if(typeof renderCoach==='function')renderCoach();if(typeof renderDica==='function')renderDica();
+  renderSteps();renderFrase();if(typeof renderCoach==='function')renderCoach();if(typeof renderDica==='function')renderDica();if(typeof renderAlHome==='function')renderAlHome();
   const f=S.fav[0];$('radName').textContent=f?f.name:'Escolha sua rádio grátis';
   $('musName').textContent=tracks.length?tracks.length+' músicas salvas':'Suas músicas do celular';
   if(S.hr)$('hrS').textContent=S.hr+(hrDev?' · conectado':' · toque para conectar');
@@ -1291,12 +1296,11 @@ function planoDoDia(){
   if(woToday)return{k:'lombar',why:'Treino feito! Fecha o dia cuidando da coluna.'};
   return{k:rot,why:{cal1:'Dia de calistenia: força com o peso do corpo, sem equipamento.',barriga:'Dia de abdômen: core forte protege a lombar na corrida.',forca:'Dia de força para pernas: menos lesão no joelho.',lombar:'Domingo é dia de cuidar da coluna e soltar o corpo.'}[rot]||'Bora se mexer!'};
 }
-function wakeWin(){const a=S.alarm;if(!a||!a.days.includes(new Date().getDay()))return false;const [H,M]=a.time.split(':').map(Number),t=new Date();t.setHours(H,M,0,0);const d=(Date.now()-t)/60000;return d>=-10&&d<120}
 function coachMsg(){
   const n=nome(),h=new Date().getHours(),p=planoDoDia(),w=wxNow(),ds=daysSince(lastAct()),hh=horaHabito();
   const clima=w&&Date.now()-w.t<3*3600e3?` Lá fora faz ${w.temp} graus${w.code>=51?', com chuva':''}.`:'';
   let txt,voz,act=[];
-  if(S.alarm&&(S.alarm.last===today()||wakeWin())&&h<11&&!S.runs.some(r=>dkey(r.t)===today())){
+  if(wakeWin()&&h<11&&!S.runs.some(r=>dkey(r.t)===today())){
     txt=`${saud()}${n?', '+n:''}! Hora da nossa corrida. Primeiro um alongamento de 3 minutos, depois GO. Não se atrase!`;
     voz=`Olá${n?', '+n:''}, tudo bem? Está preparado para a nossa corrida?${clima} Vamos começar com um alongamento primeiro. Bora, não se atrase!`;act=[['Alongar agora',"openWork('pre')"],['Ir para o GO','startFromHome()']]}
   else if(ds>=3&&lastAct()){txt=`${n?n+', f':'F'}az ${ds} dias que você não treina. Sem culpa: preparei ${p.k==='run'?'uma corrida leve':'um treino curto em casa'} para recomeçar.`;voz=txt;act=[['Começar',"doPlano()"]]}
@@ -1327,30 +1331,84 @@ let lastMove=Date.now(),lastNudge=0;
 setInterval(()=>{const h=new Date().getHours(),now=Date.now();if(run||WP||document.hidden&&!S.profile.watch)return;
   if(S.profile.sit!==false&&stepOn&&h>=8&&h<21&&now-lastMove>50*60e3&&now-lastNudge>50*60e3){lastNudge=now;const t=`${nome()?nome()+', v':'V'}ocê está parado há quase uma hora. Levanta, dá uma caminhada de 3 minutos e mexe os ombros!`;say(t);notifyWatch('Hora de se mexer 🚶',t)}
   if(h>=9&&h<21&&now-(S.waterNudge||0)>2.5*3600e3&&S.water.ml<S.profile.water*((h-7)/14)){S.waterNudge=now;save();const t=`Hora da água! Você está com ${S.water.ml} ml hoje.`;notifyWatch('Beba água 💧',t);if(!document.hidden)toast(t)}
-  checkAlarm()},30000);
+  },30000);
 
-/* ======================= DESPERTADOR ======================= */
-S.alarm=Object.assign({on:false,time:'05:30',days:[1,2,3,4,5,6],last:''},S.alarm||{});
+/* ======================= DESPERTADOR (vários alarmes) ======================= */
+const DLET=['D','S','T','Q','Q','S','S'],DNOME=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const SONS={jingle:'Vinheta do RITMO',radio:'Minha rádio preferida',music:'Minha playlist',beep:'Bipe'};
+const ACOES={pre:'Abrir alongamento',run:'Ir correr (GO)',walk:'Caminhada',none:'Só desligar'};
+if(!Array.isArray(S.alarms)){const o=S.alarm||{};S.alarms=[{id:'a1',name:'Acordar para correr',time:o.time||'05:30',days:o.days||[1,2,3,4,5,6],on:!!o.on,sound:'jingle',voice:true,gradual:true,snooze:5,snoozeMax:3,act:'pre',last:o.last||''}];delete S.alarm;save()}
 const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-function checkAlarm(){const a=S.alarm;if(!a.on||a.last===today()||!a.days.includes(new Date().getDay()))return;
-  const [H,M]=a.time.split(':').map(Number),now=new Date(),t=new Date();t.setHours(H,M,0,0);const diff=(now-t)/60000;
-  if(diff>=0&&diff<20)fireAlarm()}
-let alarmLoop=null;
-function fireAlarm(){S.alarm.last=today();save();$('night').classList.remove('on');$('alarm').classList.add('on');$('alTime').textContent=S.alarm.time;$('alHi').textContent=saud()+(nome()?', '+nome():'')+'!';
-  const m=coachMsg();$('alTxt').textContent=m.txt;notifyWatch('⏰ '+(S.profile.app||'RITMO')+': hora de correr!',m.txt);reqWake();
-  let n=0;const go=()=>{const d=playJingle(.7);setTimeout(()=>say(m.voz),d*1000-600);n++};go();clearInterval(alarmLoop);alarmLoop=setInterval(()=>{if(n<6)go();else clearInterval(alarmLoop)},14000)}
+function nextAlarm(){let best=null;const now=new Date();S.alarms.filter(a=>a.on&&a.days.length).forEach(a=>{const[H,M]=a.time.split(':').map(Number);for(let k=0;k<8;k++){const t=new Date(now);t.setDate(now.getDate()+k);t.setHours(H,M,0,0);if(t>now&&a.days.includes(t.getDay())){if(!best||t<best.t)best={a,t};break}}});return best}
+function quando(t){const d=Math.round((new Date(t).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);return d===0?'hoje':d===1?'amanhã':DNOME[t.getDay()]}
+function wakeWin(){const now=new Date();return S.alarms.some(a=>{if(a.last===today())return true;if(!a.on||!a.days.includes(now.getDay()))return false;const[H,M]=a.time.split(':').map(Number),t=new Date();t.setHours(H,M,0,0);const d=(now-t)/60000;return d>=-10&&d<120})}
+let alarmLoop=null,rampT=null,snoozeAt=S.snoozeAt||0,snoozeId=S.snoozeId||'',curAl=null;
+function checkAlarm(){const now=new Date();
+  if(snoozeAt&&Date.now()>=snoozeAt){snoozeAt=0;S.snoozeAt=0;save();fireAlarm(snoozeId,true);return}
+  for(const a of S.alarms){if(!a.on||a.last===today()||!a.days.includes(now.getDay()))continue;const[H,M]=a.time.split(':').map(Number),t=new Date();t.setHours(H,M,0,0);const d=(now-t)/60000;if(d>=0&&d<20){fireAlarm(a.id);return}}}
+setInterval(checkAlarm,10000);
+function stopAlarmSound(keepMusic){clearInterval(alarmLoop);clearInterval(rampT);try{speechSynthesis.cancel()}catch(e){}if(!keepMusic&&curAl&&(curAl.sound==='radio'||curAl.sound==='music'))au.pause();au.volume=1}
+function fireAlarm(id,isSnooze){const a=S.alarms.find(x=>x.id===id)||S.alarms[0];if(!a)return;curAl=a;
+  if(!isSnooze){a.last=today();a.snoozes=0}else a.snoozes=(a.snoozes||0)+1;save();
+  $('night').classList.remove('on');$('alarm').classList.add('on');$('alTime').textContent=a.time;$('alName').textContent=a.name||'Despertador';$('alHi').textContent=saud()+(nome()?', '+nome():'')+'!';
+  const m=coachMsg();$('alTxt').textContent=a.voice?m.txt:'';const left=(a.snoozeMax||0)-(a.snoozes||0);
+  $('alSnz').style.display=a.snooze&&left>0?'':'none';$('alSnz').textContent=`Soneca ${a.snooze} min · restam ${left}`;$('alOkB').textContent=a.act==='run'?'Estou de pé! Bora correr':a.act==='walk'?'Estou de pé! Caminhar':a.act==='none'?'Desligar':'Estou de pé! Alongar';
+  notifyWatch('⏰ '+(a.name||'Despertador')+' · '+a.time,a.voice?m.txt:'Hora de levantar!');reqWake();
+  let vol=a.gradual?.15:1;const t0=Date.now();clearInterval(rampT);rampT=setInterval(()=>{vol=a.gradual?Math.min(1,.15+(Date.now()-t0)/60000*.85):1;if(a.sound==='radio'||a.sound==='music')au.volume=vol},2000);
+  let n=0;const fala=()=>{if(a.voice)say(m.voz)};
+  if(a.sound==='radio'&&S.fav[0]){playRadio(S.fav[0]);au.volume=vol;setTimeout(fala,6000);alarmLoop=setInterval(()=>{if(++n<5)fala();else clearInterval(alarmLoop)},40000)}
+  else if(a.sound==='music'&&tracks.length){playMusic(shuffleOn?Math.floor(Math.random()*tracks.length):0);au.volume=vol;setTimeout(fala,6000);alarmLoop=setInterval(()=>{if(++n<5)fala();else clearInterval(alarmLoop)},40000)}
+  else if(a.sound==='beep'){const bp=()=>{beep(1000,.15);setTimeout(()=>beep(1000,.15),300)};bp();alarmLoop=setInterval(()=>{n++;bp();if(n%10===0)fala();if(n>180)clearInterval(alarmLoop)},1500);setTimeout(fala,3000)}
+  else{const go=()=>{const d=playJingle(.25+.55*vol);setTimeout(fala,d*1000-600);n++};go();alarmLoop=setInterval(()=>{if(n<8)go();else clearInterval(alarmLoop)},14000)}}
 window.fireAlarm=fireAlarm;
-window.alarmOk=k=>{clearInterval(alarmLoop);speechSynthesis&&speechSynthesis.cancel();$('alarm').classList.remove('on');
-  if(k==='snooze'){const d=new Date(Date.now()+5*60e3);S.alarm.last='';S.alarm._snooze=d.getTime();save();toast('Soneca de 5 minutos');setTimeout(fireAlarm,5*60e3);return}
-  renderCoach();openWork('pre')};
-window.nightMode=()=>{if(!S.alarm.on){toast('Ligue o despertador primeiro');return}ac();$('night').classList.add('on');reqWake();say(`Boa noite${nome()?', '+nome():''}. Despertador às ${S.alarm.time.replace(':',' e ')}. Durma bem!`);tickNight()};
-function tickNight(){if(!$('night').classList.contains('on'))return;$('ngClock').textContent=hhmm();setTimeout(tickNight,10000)}
+window.alarmOk=k=>{const a=curAl||S.alarms[0];
+  if(k==='snooze'){stopAlarmSound();$('alarm').classList.remove('on');snoozeAt=Date.now()+(a.snooze||5)*60e3;snoozeId=a.id;S.snoozeAt=snoozeAt;S.snoozeId=a.id;save();toast(`Soneca: toca de novo em ${a.snooze||5} minutos`);$('night').classList.add('on');tickNight();return}
+  stopAlarmSound(a.sound==='radio'||a.sound==='music');$('alarm').classList.remove('on');snoozeAt=0;S.snoozeAt=0;save();relWake();renderCoach();renderAlHome();
+  if(a.act==='pre')openWork('pre');else if(a.act==='run')startFromHome();else if(a.act==='walk'){show('plano');setCat('Caminhada')}};
+window.nightMode=()=>{const nx=nextAlarm();if(!nx){toast('Ligue pelo menos um alarme primeiro');openAlarms();return}ac();closeSh('shAl');$('night').classList.add('on');reqWake();
+  say(`Boa noite${nome()?', '+nome():''}. Despertador ${quando(nx.t)} às ${nx.a.time.replace(':',' e ')}. Durma bem!`);tickNight()};
+function tickNight(){if(!$('night').classList.contains('on'))return;$('ngClock').textContent=hhmm();const nx=nextAlarm();$('ngInfo').textContent=snoozeAt?'Soneca até '+new Date(snoozeAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):nx?`⏰ ${nx.a.name} · ${quando(nx.t)} às ${nx.a.time}`:'Nenhum alarme ligado';setTimeout(tickNight,10000)}
 window.exitNight=()=>{$('night').classList.remove('on');relWake()};
-function renderAlarm(){const a=S.alarm;$('alOn').classList.toggle('on',a.on);$('alT').value=a.time;$('alDays').innerHTML=['D','S','T','Q','Q','S','S'].map((d,i)=>`<button class="tab ${a.days.includes(i)?'on':''}" style="min-width:42px;padding:9px 0" onclick="alDay(${i})">${d}</button>`).join('');
-  $('tgIntro').classList.toggle('on',S.profile.intro!==false);$('tgSit').classList.toggle('on',S.profile.sit!==false)}
-window.alDay=i=>{const d=S.alarm.days;d.includes(i)?d.splice(d.indexOf(i),1):d.push(i);save();renderAlarm()};
-window.alToggle=()=>{S.alarm.on=!S.alarm.on;save();renderAlarm();if(S.alarm.on){ac();toast(`Despertador às ${S.alarm.time}`);if(!S.profile.watch)watchOn().then(fillProfile)}};
-window.alSetT=v=>{if(v){S.alarm.time=v;S.alarm.last='';save();toast('Despertador às '+v)}};
+function renderAlHome(){const nx=nextAlarm();$('alHomeT').textContent=nx?nx.a.time:'--:--';$('alHomeS').textContent=nx?`${nx.a.name} · ${quando(nx.t)}`:'Nenhum alarme ligado';$('alHomeN').textContent=S.alarms.filter(a=>a.on).length+' de '+S.alarms.length+' ligados'}
+window.renderAlHome=renderAlHome;
+let alEdit=null;
+function openAlarms(){alEdit=null;renderAlarms();$('shAl').classList.add('on')}
+window.openAlarms=openAlarms;
+function renderAlarms(){const b=$('alBd');
+  if(alEdit){const a=alEdit;b.innerHTML=`<div class="sh-top"><h2 style="margin:0">${S.alarms.some(x=>x.id===a.id)?'Editar alarme':'Novo alarme'}</h2><button class="ib" onclick="alEdit=null;renderAlarms()">✕</button></div>
+    <input type="time" id="aeT" value="${a.time}" style="font:800 64px 'Barlow Condensed';text-align:center;padding:6px">
+    <div class="fld"><label>Nome do alarme</label><input id="aeN" value="${esc(a.name)}" placeholder="Ex.: Acordar para correr"></div>
+    <div class="fld"><label>Dias</label><div style="display:flex;gap:6px;justify-content:space-between">${DLET.map((d,i)=>`<button class="tab ${a.days.includes(i)?'on':''}" style="min-width:40px;padding:9px 0;flex:1" onclick="aeDay(${i})">${d}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px;margin-top:8px"><button class="chip" onclick="aeSetDays([1,2,3,4,5])">Seg a sex</button><button class="chip" onclick="aeSetDays([1,2,3,4,5,6])">Seg a sáb</button><button class="chip" onclick="aeSetDays([0,1,2,3,4,5,6])">Todos</button></div></div>
+    <div class="fld"><label>Som</label><select id="aeS">${Object.entries(SONS).map(([k,t])=>`<option value="${k}" ${a.sound===k?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="mut small" id="aeSInfo" style="margin-top:4px">${a.sound==='radio'?(S.fav[0]?'Vai tocar: '+esc(S.fav[0].name):'Você ainda não tem rádio preferida: vai tocar a vinheta.'):a.sound==='music'?(tracks.length?tracks.length+' músicas na playlist':'Playlist vazia: vai tocar a vinheta.'):''}</div>
+    <div class="card" style="padding:4px 14px;margin-top:12px">
+      <div class="sw"><div><b>Coach fala comigo</b><div class="mut small">Bom dia com seu nome, clima e treino do dia</div></div><button class="tg ${a.voice?'on':''}" onclick="this.classList.toggle('on');alEdit.voice=this.classList.contains('on')"></button></div>
+      <div class="sw" style="border:0"><div><b>Aumentar o volume gradualmente</b><div class="mut small">Começa baixo e sobe em 1 minuto</div></div><button class="tg ${a.gradual?'on':''}" onclick="this.classList.toggle('on');alEdit.gradual=this.classList.contains('on')"></button></div>
+    </div>
+    <div class="f2"><div class="fld"><label>Soneca</label><select id="aeZ">${[[0,'Desligada'],[5,'5 min, 3 vezes'],[10,'10 min, 3 vezes'],[15,'15 min, 2 vezes']].map(([v,t])=>`<option value="${v}" ${(a.snooze||0)==v?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="fld"><label>Ao acordar</label><select id="aeA">${Object.entries(ACOES).map(([k,t])=>`<option value="${k}" ${a.act===k?'selected':''}>${t}</option>`).join('')}</select></div></div>
+    <div class="f2" style="margin-top:16px"><button class="btn g" onclick="aeTest()">Testar</button><button class="btn" onclick="aeSave()">Salvar</button></div>
+    ${S.alarms.some(x=>x.id===a.id)?`<button class="btn g w" style="margin-top:10px;color:#ff9b9b" onclick="aeDel()">Excluir alarme</button>`:''}`;
+    $('aeS').onchange=e=>{alEdit.sound=e.target.value;alEdit.time=$('aeT').value||alEdit.time;alEdit.name=$('aeN').value;renderAlarms()};return}
+  const nx=nextAlarm();
+  b.innerHTML=`<div class="sh-top"><h2 style="margin:0">Despertador</h2><div style="display:flex;gap:8px"><button class="ib" onclick="aeNew()" aria-label="Novo alarme" style="font-size:26px;color:var(--acc)">+</button><button class="ib" onclick="closeSh('shAl')">✕</button></div></div>
+  <div class="mut small" style="margin-bottom:6px">${nx?`Próximo: <b style="color:var(--ink)">${nx.a.name}</b>, ${quando(nx.t)} às ${nx.a.time}`:'Nenhum alarme ligado'}</div>
+  <div class="card" style="padding:4px 16px">${S.alarms.length?S.alarms.map(a=>`<div class="row" style="padding:12px 0"><div class="tx" onclick="aeOpen('${a.id}')" style="cursor:pointer"><span style="font-size:13px">${esc(a.name||'Alarme')}</span><b class="num" style="font-size:46px;line-height:1.05;color:${a.on?'var(--ink)':'var(--mut)'}">${a.time}</b><span><span style="letter-spacing:5px">${DLET.map((d,i)=>`<i style="font-style:normal;color:${a.days.includes(i)?'var(--acc)':'#45514c'};font-weight:700">${d}</i>`).join('')}</span> · ${SONS[a.sound].replace('Minha ','').replace('Vinheta do ','vinheta ')}</span></div><button class="tg ${a.on?'on':''}" onclick="alTog('${a.id}')"></button></div>`).join(''):'<div class="mut small" style="padding:14px 0">Nenhum alarme. Toque no + para criar.</div>'}</div>
+  <button class="btn w" style="margin-top:14px" onclick="nightMode()">🌙 Ativar modo noite</button>
+  <div class="mut small" style="margin-top:10px;line-height:1.45">Para o alarme tocar, o RITMO precisa estar <b style="color:var(--ink)">aberto</b>. Antes de dormir, toque em <b style="color:var(--ink)">Modo noite</b> e deixe o celular carregando: a tela fica escura e, na hora, toca o som escolhido e o Coach fala com você. Fechado, nenhum site ou app de navegador consegue tocar; para isso, mantenha também um alarme no relógio do celular.</div>`}
+window.renderAlarms=renderAlarms;
+window.aeNew=()=>{alEdit={id:'a'+Date.now(),name:'Acordar',time:'05:30',days:[1,2,3,4,5,6],on:true,sound:'jingle',voice:true,gradual:true,snooze:5,snoozeMax:3,act:'pre',last:''};renderAlarms()};
+window.aeOpen=id=>{alEdit=JSON.parse(JSON.stringify(S.alarms.find(a=>a.id===id)));renderAlarms()};
+window.aeDay=i=>{alEdit.time=$('aeT').value||alEdit.time;alEdit.name=$('aeN').value;const d=alEdit.days;d.includes(i)?d.splice(d.indexOf(i),1):d.push(i);renderAlarms()};
+window.aeSetDays=ds=>{alEdit.time=$('aeT').value||alEdit.time;alEdit.name=$('aeN').value;alEdit.days=ds.slice();renderAlarms()};
+function aeRead(){const a=alEdit;a.time=$('aeT').value||a.time;a.name=$('aeN').value.trim()||'Alarme';a.sound=$('aeS').value;a.snooze=+$('aeZ').value;a.snoozeMax=a.snooze===15?2:3;a.act=$('aeA').value;return a}
+window.aeSave=()=>{const a=aeRead();if(!a.days.length){toast('Escolha pelo menos um dia');return}a.on=true;a.last='';const i=S.alarms.findIndex(x=>x.id===a.id);if(i>=0)S.alarms[i]=a;else S.alarms.push(a);S.alarms.sort((x,y)=>x.time.localeCompare(y.time));save();
+  const nx=nextAlarm();toast(`Alarme salvo: ${a.time}`+(nx&&nx.a.id===a.id?` (${quando(nx.t)})`:''));alEdit=null;renderAlarms();renderAlHome();ac();if(!S.profile.watch)watchOn().then(()=>{})};
+window.aeDel=()=>{S.alarms=S.alarms.filter(x=>x.id!==alEdit.id);save();alEdit=null;renderAlarms();renderAlHome();toast('Alarme excluído')};
+window.aeTest=()=>{const a=aeRead();ac();const tmp=Object.assign({},a,{id:'__teste'});S.alarms.push(tmp);fireAlarm('__teste');S.alarms=S.alarms.filter(x=>x.id!=='__teste');tmp.last='';save()};
+window.alTog=id=>{const a=S.alarms.find(x=>x.id===id);a.on=!a.on;if(a.on)a.last='';save();renderAlarms();renderAlHome();if(a.on){ac();const nx=nextAlarm();toast(`${a.name}: ${a.time}`+(nx&&nx.a.id===id?` · ${quando(nx.t)}`:''))}};
+function renderAlarm(){$('tgIntro').classList.toggle('on',S.profile.intro!==false);$('tgSit').classList.toggle('on',S.profile.sit!==false)}
 window.togIntro=()=>{S.profile.intro=S.profile.intro===false;save();renderAlarm()};
 window.togSit=()=>{S.profile.sit=S.profile.sit===false;save();renderAlarm()};
 
